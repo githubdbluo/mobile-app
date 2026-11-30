@@ -10,6 +10,7 @@
 - 我们的迁移链是 `compareVer(setting.version, '2.x') < 0`（严格小于），且 `updateSetting` 每次启动把 `version` 写回 `defaultSetting.version = '2.4'` —— v2.3 的「关闭音频卸载」只执行一次，重开后可保持。
 - v1.9.3 合并时已明确跳过上游的 `migrateSetting` 拆分（本仓 v2.3 迁移早已覆盖），因此 #1225 的触发条件在本仓不存在；照抄 `2.1→2.2` 只会多一次无意义迁移。
 - 版本：`package.json` 1.9.3→1.9.4；下一次构建 **`v1.9.4-b1`**（bN 底座内重置），`versionCode` 372→373。
+- **发版**：`646b73a2` 推送 master；CI Build `46339489275` **success · 5m8s**（Checks 3m3s ∥ Lint 2m55s ∥ Android 4m43s → Release 20s）；Release **`v1.9.4-b1`**（versionCode **373**），5 个 APK：arm64 14.3MB / v7a 13.3MB / universal 29.3MB / x86 14.8MB / x86_64 14.7MB。
 - **验证**：`npm run preflight` **53 通过 / 0 失败 · 85.7s**（含 tsc、ESLint、文档一致性、发布状态契约）；`docs-audit --dry-run` 待处理 0 项。无代码变更，不新增断言面。
 
 ## [R90 底座升级至上游 v1.9.3] `package.json`、`src/utils/musicSdk/{kg,wy}`、`src/plugins/lyric.ts`、`android/.../LyricPlayer.java`、文档 - 2026-11-28
