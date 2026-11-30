@@ -1,3 +1,17 @@
+## [R91 底座升级至上游 v1.9.4（版本跟随，不移植重复迁移）] `package.json`、文档 - 2026-11-30
+
+上游 `lyswhut/lx-music-mobile` 2026-11-29 发布 **v1.9.4**（`c7ea485b`），相对 v1.9.3 只有 2 个提交、5 个文件：
+
+- **修复 #1225「音频卸载功能在启动程序后置为关闭」**：根因是 v1.9.3 的 `migrateSetting` 写了两个独立 `if`——`version == '2.0'` 先改成 `'2.1'`，紧接着的 `version == '2.1'` 块同一次调用就命中；而保存时版本又被 `updateSetting` 写回默认值 `2.1`，于是**每次启动都重跑**「关闭音频卸载」。上游的修法是把 `defaultSetting.version` 从 `2.1` 提到 `2.2`，让 2.1 块只跑一次。
+- 其余是版本号（`1.9.3→1.9.4`、`versionCode 80→81`）与 `publish/*` 发布记录。
+
+**本仓判定：不移植这段代码，只跟随版本号。**
+
+- 我们的迁移链是 `compareVer(setting.version, '2.x') < 0`（严格小于），且 `updateSetting` 每次启动把 `version` 写回 `defaultSetting.version = '2.4'` —— v2.3 的「关闭音频卸载」只执行一次，重开后可保持。
+- v1.9.3 合并时已明确跳过上游的 `migrateSetting` 拆分（本仓 v2.3 迁移早已覆盖），因此 #1225 的触发条件在本仓不存在；照抄 `2.1→2.2` 只会多一次无意义迁移。
+- 版本：`package.json` 1.9.3→1.9.4；下一次构建 **`v1.9.4-b1`**（bN 底座内重置），`versionCode` 372→373。
+- **验证**：`npm run preflight` **53 通过 / 0 失败 · 85.7s**（含 tsc、ESLint、文档一致性、发布状态契约）；`docs-audit --dry-run` 待处理 0 项。无代码变更，不新增断言面。
+
 ## [R90 底座升级至上游 v1.9.3] `package.json`、`src/utils/musicSdk/{kg,wy}`、`src/plugins/lyric.ts`、`android/.../LyricPlayer.java`、文档 - 2026-11-28
 
 上游 `lyswhut/lx-music-mobile` 2026-11-28 发布 **v1.9.3**（`94a9dd3c`），相对 v1.9.2（`0669d1b6`）8 个实质提交、12 个文件（+67/−52）。本仓按「相邻 tag 的单文件增量」合入，**不做整树 merge**：本仓 merge-base 仍停在 v1.9.1（`fb848072`），`git merge v1.9.3` 实测会把 v1.9.2 的变更再回放一遍，制造 6 处假冲突（`package-lock.json` / `package.json` / `publish/*` / `defaultSetting.ts` / `migrateSetting.ts`），已回滚。
