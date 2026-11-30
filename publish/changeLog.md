@@ -2,16 +2,16 @@
 
 基于洛雪音乐原版 v1.9.2 的定制版构建。本次更新：
 
-- f326d7bd feat: 底座升级至 v1.9.3（上游 94a9dd3c）
-- 0b80ef2c docs: R89 记录 b212 发布
+- 646b73a2 feat: 底座升级至 v1.9.4（上游 c7ea485b）
+- 31f11ba2 docs: R90 记录 v1.9.3-b1 发布
 
 ### File MD5
 ```
-5b519c701cbe7b654bb77bda08237877  mobile-app-v1.9.3-b1-arm64-v8a.apk
-101477993671d2732d47051287b23031  mobile-app-v1.9.3-b1-armeabi-v7a.apk
-fc810a5bdc09740b6f4230afa7b3ff1b  mobile-app-v1.9.3-b1-universal.apk
-0c109f7df2f3aae0bfa618855b773215  mobile-app-v1.9.3-b1-x86.apk
-ec5eca1209eba715ea3f82cdbb41dd1f  mobile-app-v1.9.3-b1-x86_64.apk
+ce5edbcee8f6f59142cf502bc28c1fe1  mobile-app-v1.9.4-b1-arm64-v8a.apk
+22563e697e756fbebfd6ffae29c10c05  mobile-app-v1.9.4-b1-armeabi-v7a.apk
+2b34f5ed4c8d9530c7665938ede8785f  mobile-app-v1.9.4-b1-universal.apk
+1ed9fd6199e36708baef29ed4a6d043c  mobile-app-v1.9.4-b1-x86.apk
+04dee5b60110685c230b76a78dcaf5a7  mobile-app-v1.9.4-b1-x86_64.apk
 ```
 
 [软件安装包说明](https://lyswhut.github.io/lx-music-doc/download#%E8%BD%AF%E4%BB%B6%E5%AE%89%E8%A3%85%E5%8C%85%E8%AF%B4%E6%98%8E)
