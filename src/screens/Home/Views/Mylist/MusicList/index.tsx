@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import listState from '@/store/list/state'
 import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
@@ -32,6 +32,7 @@ export default () => {
   const metadataEditTypeRef = useRef<MetadataEditType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
   const qualitySelectRef = useRef<QualitySelectType>(null)
+  const [canDownloadSelected, setCanDownloadSelected] = useState(false)
   const musicToggleModalRef = useRef<MusicToggleModalType>(null)
   const layoutHeightRef = useRef<number>(0)
   const isShowMultipleModeBar = useRef(false)
@@ -116,10 +117,13 @@ export default () => {
     selectedInfoRef.current = info
     metadataEditTypeRef.current?.show(info.musicInfo.meta.filePath)
   }, [])
+  const downloadSelected = (selection: LX.Music.MusicInfo[]) => {
+    const tracks = selection.filter((item): item is LX.Music.MusicInfoOnline => item.source != 'local')
+    if (tracks.length) void startBatchDownload(tracks)
+  }
   const handleDownload = (info: SelectInfo) => {
     if (info.selectedList.length) {
-      const tracks = info.selectedList.filter((item): item is LX.Music.MusicInfoOnline => item.source != 'local')
-      if (tracks.length) void startBatchDownload(tracks)
+      downloadSelected(info.selectedList)
     } else if (info.musicInfo.source != 'local') {
       qualitySelectRef.current?.show(info.musicInfo)
     }
@@ -139,6 +143,8 @@ export default () => {
           onSwitchMode={hancelSwitchSelectMode}
           onSelectAll={isAll => listRef.current?.selectAll(isAll)}
           onExitSelectMode={hancelExitSelect}
+          canDownloadSelected={canDownloadSelected}
+          onDownloadSelected={() => { downloadSelected(listRef.current?.getSelectedList() ?? []) }}
         />
         <ListSearchBar
           ref={listSearchBarRef}
@@ -152,6 +158,7 @@ export default () => {
           onShowMenu={showMenu}
           onMuiltSelectMode={hancelMultiSelect}
           onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
+          onDownloadSelectionChange={setCanDownloadSelected}
         />
         <ListMusicSearch
           ref={listMusicSearchRef}
