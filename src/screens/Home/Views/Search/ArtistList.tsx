@@ -3,7 +3,7 @@ import { FlatList, Image, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { Icon } from '@/components/common/Icon'
 import Text from '@/components/common/Text'
-import { searchArtists, type ArtistResult, type ArtistSource } from '@/core/search/artist'
+import { searchArtists, isArtistSource, type ArtistResult, type ArtistSource } from '@/core/search/artist'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
@@ -42,7 +42,7 @@ export default forwardRef<MusicListType, { onArtist: (name: string, source: Arti
 
   useImperativeHandle(ref, () => ({
     loadList(text, source) {
-      const current = { text, source: source === 'wy' || source === 'tx' ? source : 'all' as const, page: 0, more: false, loading: false }
+      const current = { text, source: isArtistSource(source) ? source : 'all' as const, page: 0, more: false, loading: false }
       request.current = current
       setItems([])
       void load(current)

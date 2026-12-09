@@ -10,7 +10,10 @@ export default memo(() => {
   const t = useI18n()
 
   return (
-    <Section title={t('setting_search')}>
+    <Section title={t('setting_search')} labels={[
+      ['setting_search_show_hot_search'],
+      ['setting_search_show_history_search'],
+    ]}>
       <IsShowHotSearch />
       <IsShowHistorySearch />
     </Section>

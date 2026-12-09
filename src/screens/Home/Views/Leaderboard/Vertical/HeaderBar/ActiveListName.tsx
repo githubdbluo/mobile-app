@@ -4,6 +4,7 @@ import { TouchableOpacity } from 'react-native'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
+import DropdownIndicator from '@/components/common/DropdownIndicator'
 
 export interface ActiveListNameProps {
   onShowBound: () => void
@@ -25,6 +26,7 @@ export default forwardRef<ActiveListNameType, ActiveListNameProps>(({ onShowBoun
   return (
     <TouchableOpacity onPress={onShowBound} style={styles.currentList}>
       <Text numberOfLines={1} style={styles.currentListText} color={theme['c-button-font']}>{currentListName}</Text>
+      <DropdownIndicator />
     </TouchableOpacity>
   )
 })
@@ -32,7 +34,8 @@ export default forwardRef<ActiveListNameType, ActiveListNameProps>(({ onShowBoun
 
 const styles = createStyle({
   currentList: {
-    flex: 1,
+    flexShrink: 1,
+    gap: 4,
     flexDirection: 'row',
     paddingRight: 2,
     // height: 36,
@@ -46,7 +49,7 @@ const styles = createStyle({
     // paddingBottom: 0,
   },
   currentListText: {
-    flex: 1,
+    flexShrink: 1,
     // minWidth: 70,
     // paddingLeft: 10,
     paddingRight: 10,

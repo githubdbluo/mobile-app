@@ -40,6 +40,6 @@ export default forwardRef<SourceSelectorType, SourceSelectorProps>(({ style, onS
 
 const styles = createStyle({
   selector: {
-    // width: 86,
+    justifyContent: 'center',
   },
 })

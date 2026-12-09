@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Image, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { Icon } from '@/components/common/Icon'
-import Input from '@/components/common/Input'
+import { useHomeQuery } from '../../HeaderSearch'
 import Text from '@/components/common/Text'
 import { LIST_IDS } from '@/config/constant'
 import { setTempList } from '@/core/list'
@@ -19,7 +19,7 @@ export default () => {
   const theme = useTheme()
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [selectedDay, setSelectedDay] = useState('')
-  const [query, setQuery] = useState('')
+  const query = useHomeQuery('history')
   useEffect(() => observePlayHistory(setHistory), [])
 
   const days = useMemo(() => [...new Set(history.map(entry => dayOf(entry.playedAt)))], [history])
@@ -40,9 +40,6 @@ export default () => {
 
   return (
     <View style={styles.page}>
-      <View style={[styles.toolbar, { borderBottomColor: theme['c-border-background'] }]}>
-        <Input placeholder={t('history_search')} value={query} onChangeText={setQuery} clearBtn />
-      </View>
       {!query.trim() && !!day &&
         <View style={[styles.toolbar, { borderBottomColor: theme['c-border-background'] }]}>
           <Button style={styles.arrow} disabled={dayIndex >= days.length - 1} onPress={() => { moveDay(1) }}>

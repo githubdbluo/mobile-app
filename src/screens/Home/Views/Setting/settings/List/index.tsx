@@ -12,7 +12,12 @@ export default memo(() => {
   const t = useI18n()
 
   return (
-    <Section title={t('setting_list')}>
+    <Section title={t('setting_list')} labels={[
+      ['setting_list_click_action'],
+      ['setting_list_show_album_name'],
+      ['setting_list_show_interval'],
+      ['setting_list_add_music_location_type', 'setting_list_add_music_location_type_top', 'setting_list_add_music_location_type_bottom'],
+    ]}>
       <IsClickPlayList />
       <IsShowAlbumName />
       <IsShowInterval />

@@ -19,7 +19,19 @@ export default memo(() => {
   const t = useI18n()
 
   return (
-    <Section title={t('setting_lyric_desktop')}>
+    <Section title={t('setting_lyric_desktop')} labels={[
+      ['setting_lyric_desktop_enable'],
+      ['setting_lyric_desktop_lock'],
+      ['setting_lyric_desktop_toggle_anima'],
+      ['setting_lyric_desktop_single_line'],
+      ['setting_lyric_desktop_theme'],
+      ['setting_lyric_desktop_text_size'],
+      ['setting_lyric_desktop_view_width'],
+      ['setting_lyric_desktop_maxlineNum'],
+      ['setting_lyric_desktop_text_opacity'],
+      ['setting_lyric_desktop_text_x'],
+      ['setting_lyric_desktop_text_y'],
+    ]}>
       <IsShowLyric />
       <IsLockLyric />
       <IsShowToggleAnima />

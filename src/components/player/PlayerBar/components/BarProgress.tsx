@@ -13,7 +13,6 @@ const HIT_HEIGHT = 10
 
 export default ({ isHome }: { isHome: boolean }) => {
   const [autoUpdate, setAutoUpdate] = useState(true)
-  // 进度与时长由这里订阅；PlayInfo 仍保留一次 useProgress 供时间字符串使用
   const { progress, maxPlayTime } = useProgress(autoUpdate)
   const buffered = useBufferProgress()
   const allowProgressBarSeek = useSettingValue('common.allowProgressBarSeek')
@@ -48,12 +47,10 @@ export default ({ isHome }: { isHome: boolean }) => {
 }
 
 
-// 进度条位于「封面行」与「胶囊按钮」之间，走正常流式布局（不再 absolute 贴底）。
 // 10dp 是触摸热区高度，不随屏幕缩放。
 const styles = StyleSheet.create({
   wrap: {
     width: '100%',
     height: HIT_HEIGHT,
-    marginTop: 6,
   },
 })

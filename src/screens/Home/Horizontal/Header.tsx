@@ -15,9 +15,14 @@ import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
 
 import DownloadSettingsButton from '../Views/Download/SettingsButton'
 
+import HeaderSearch from '../HeaderSearch'
+
 const headerComponents: Partial<Record<CommonState['navActiveId'], React.ReactNode>> = {
   nav_search: <SearchTypeSelector />,
   nav_download: <DownloadSettingsButton />,
+  nav_local_music: <HeaderSearch page="local" />,
+  nav_play_history: <HeaderSearch page="history" />,
+  nav_setting: <HeaderSearch page="setting" />,
 }
 
 const HEADER_HEIGHT = _HEADER_HEIGHT * 0.8

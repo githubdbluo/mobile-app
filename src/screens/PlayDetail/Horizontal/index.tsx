@@ -2,7 +2,6 @@ import { memo, useEffect } from 'react'
 import { View, AppState } from 'react-native'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import StatusBar from '@/components/common/StatusBar'
-import MoreBtn from './MoreBtn'
 
 import Header from './components/Header'
 import { setComponentId } from '@/core/common'
@@ -15,7 +14,6 @@ import Pic from './Pic'
 import Lyric from './Lyric'
 import Player from './Player'
 import { createStyle } from '@/utils/tools'
-import { marginLeftRaw } from './constant'
 import { useStatusbarHeight } from '@/store/common/hook'
 // import MoreBtn from './MoreBtn2'
 
@@ -58,12 +56,10 @@ export default memo(({ componentId }: { componentId: string }) => {
         <View style={styles.left}>
           <Header />
           <View style={styles.leftContent}>
-            <MoreBtn />
             <Pic componentId={componentId} />
           </View>
           <Player />
           {/* <View style={styles.controlBtn} nativeID="pageIndicator">
-            <MoreBtn />
             <ControlBtn />
           </View> */}
         </View>
@@ -89,7 +85,6 @@ const styles = createStyle({
   leftContent: {
     flexShrink: 1,
     flexGrow: 0,
-    marginLeft: marginLeftRaw,
     // flexDirection: 'row',
     // backgroundColor: 'rgba(0,0,0,0.1)',
     // alignItems: 'center',

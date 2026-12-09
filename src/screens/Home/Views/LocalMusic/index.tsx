@@ -1,118 +1,39 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
-import Input from '@/components/common/Input'
+import { useHomeQuery } from '../../HeaderSearch'
 import Text from '@/components/common/Text'
 import { LIST_IDS } from '@/config/constant'
 import { updateSetting } from '@/core/common'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { useI18n } from '@/lang'
-import commonState from '@/store/common/state'
+import { useNavActiveId } from '@/store/common/hook'
 import { usePlayMusicInfo } from '@/store/player/hook'
-import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
-import { downloadedMusicPath, existsFile, privateDownloadedMusicPath, selectManagedFolder, type FileType } from '@/utils/fs'
-import { readMetadata, scanAudioFiles } from '@/utils/localMediaMetadata'
+import { selectManagedFolder } from '@/utils/fs'
 import { toast } from '@/utils/tools'
-import { buildLocalMusicInfo, buildLocalMusicInfoByFilePath } from '../Mylist/MyList/listAction'
+import { useLocalLibrary } from './useLocalLibrary'
 
 const LOCAL_LIST_ID = 'local_music_library'
-
-const parseFolders = (value: string): string[] => {
-  try {
-    const paths: unknown = JSON.parse(value)
-    return Array.isArray(paths) ? [...new Set(paths.filter((path): path is string => typeof path == 'string' && !!path))] : []
-  } catch {
-    return []
-  }
-}
 
 export default () => {
   const t = useI18n()
   const theme = useTheme()
-  const configuredDownloadPath = useSettingValue('download.dir')
-  const savedFolders = useSettingValue('localMusic.paths')
-  const selectedFolders = useMemo(() => parseFolders(savedFolders), [savedFolders])
   const playMusic = usePlayMusicInfo()
-  const [active, setActive] = useState(commonState.navActiveId == 'nav_local_music')
-  const [query, setQuery] = useState('')
-  const [tracks, setTracks] = useState<LX.Music.MusicInfoLocal[]>([])
+  const active = useNavActiveId() === 'nav_local_music'
+  const query = useHomeQuery('local')
+  const { tracks, selectedFolders, downloadFolders, failedPaths, scanning, refresh } = useLocalLibrary(active)
   const visibleTracks = useMemo(() => {
     const text = query.trim().toLocaleLowerCase()
     return text ? tracks.filter(track => (track.name + ' ' + track.singer).toLocaleLowerCase().includes(text)) : tracks
   }, [query, tracks])
-  const [failedPaths, setFailedPaths] = useState<string[]>([])
-  const [scanning, setScanning] = useState(false)
   const [manageFolders, setManageFolders] = useState(false)
-  const scanId = useRef(0)
   const choosingFolder = useRef(false)
   const startingPlayback = useRef(false)
-  const metadataCache = useRef(new Map<string, { modified: number, track: LX.Music.MusicInfoLocal }>())
-  const downloadFolders = useMemo(() => configuredDownloadPath
-    ? [configuredDownloadPath]
-    : [downloadedMusicPath, privateDownloadedMusicPath], [configuredDownloadPath])
   const defaultDownloadFolder = downloadFolders[0]
   const actionBackground = { backgroundColor: theme['c-primary-light-200-alpha-700'] }
   const actionColor = theme['c-primary-font']
-  const invalidateScan = useCallback(() => { scanId.current++ }, [])
-
-  const refresh = useCallback(async(force = false) => {
-    const id = ++scanId.current
-    const current = () => id == scanId.current
-    setScanning(true)
-    try {
-      const files = new Map<string, FileType>()
-      const errors: string[] = []
-      for (const folder of new Set([...downloadFolders, ...selectedFolders])) {
-        if (!current()) return
-        try {
-          if (downloadFolders.includes(folder) && !await existsFile(folder)) continue
-          for (const file of await scanAudioFiles(folder, true)) files.set(file.path, file)
-        } catch {
-          errors.push(folder)
-        }
-      }
-
-      const library = [...files.values()].sort((a, b) => a.name.localeCompare(b.name))
-      const cache = new Map<string, { modified: number, track: LX.Music.MusicInfoLocal }>()
-      const result: LX.Music.MusicInfoLocal[] = []
-      for (let index = 0; index < library.length; index += 8) {
-        if (!current()) return
-        const batch = await Promise.all(library.slice(index, index + 8).map(async(file) => {
-          const cached = metadataCache.current.get(file.path)
-          if (!force && file.lastModified > 0 && cached?.modified == file.lastModified) {
-            cache.set(file.path, cached)
-            return cached.track
-          }
-          const metadata = await readMetadata(file.path).catch(() => null)
-          const fallback = buildLocalMusicInfoByFilePath(file)
-          if (!metadata) return fallback
-          const track = buildLocalMusicInfo(file.path, { ...metadata, name: metadata.name || fallback.name })
-          cache.set(file.path, { modified: file.lastModified, track })
-          return track
-        }))
-        result.push(...batch)
-      }
-      if (!current()) return
-      metadataCache.current = cache
-      setTracks(result)
-      setFailedPaths(errors)
-    } finally {
-      if (current()) setScanning(false)
-    }
-  }, [downloadFolders, selectedFolders])
-
-  useEffect(() => {
-    const onNavigation = (id: typeof commonState.navActiveId) => { setActive(id == 'nav_local_music') }
-    global.state_event.on('navActiveIdUpdated', onNavigation)
-    return () => { global.state_event.off('navActiveIdUpdated', onNavigation) }
-  }, [])
-
-  useEffect(() => {
-    if (active) void refresh()
-    return invalidateScan
-  }, [active, invalidateScan, refresh])
 
   const addFolder = async() => {
     if (choosingFolder.current) return
@@ -175,9 +96,6 @@ export default () => {
           </Button>
         </View>
       )}
-      <View style={styles.search}>
-        <Input placeholder={t('local_music_search')} value={query} onChangeText={setQuery} clearBtn />
-      </View>
       {!!failedPaths.length && <Text style={styles.action} size={12}>{t('local_music_folder_errors', { count: failedPaths.length })}</Text>}
       <FlatList
         data={visibleTracks}
@@ -203,7 +121,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingHorizontal: 12, gap: 4 },
   folders: { maxHeight: 160 },
-  search: { flexDirection: 'row', paddingHorizontal: 12 },
   folder: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12 },
   action: { paddingHorizontal: 12, paddingVertical: 9 },
   highlight: { borderRadius: 5 },

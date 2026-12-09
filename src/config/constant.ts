@@ -1,3 +1,4 @@
+import type { ArtistSource } from '@/core/search/artist'
 import type { SearchType } from '@/store/search/state'
 export const HEADER_HEIGHT = 42
 export const LIST_ITEM_HEIGHT = 54
@@ -153,7 +154,7 @@ export const DEFAULT_SETTING = {
   search: {
     temp_source: 'kw' as LX.OnlineSource,
     source: 'all' as LX.OnlineSource | 'all',
-    artistSource: 'all' as 'all' | 'wy' | 'tx',
+    artistSource: 'all' as ArtistSource,
     type: 'music' as SearchType,
   },
 

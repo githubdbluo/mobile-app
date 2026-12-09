@@ -2,7 +2,10 @@ import { forwardRef, memo, useEffect, useImperativeHandle, useState } from 'reac
 import { View } from 'react-native'
 import { BorderWidths } from '@/theme'
 import ButtonBar from './ActionBar'
-import { useNavigationComponentDidAppear } from '@/navigation'
+import { Icon } from '@/components/common/Icon'
+import Button from '@/components/common/Button'
+import { useI18n } from '@/lang'
+import { pop, useNavigationComponentDidAppear } from '@/navigation'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
@@ -74,6 +77,7 @@ export interface DetailInfo {
 }
 
 export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { componentId: string }, ref) => {
+  const t = useI18n()
   const statusBarHeight = useStatusbarHeight()
   const theme = useTheme()
   const info = useListInfo()
@@ -87,6 +91,12 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
 
   return (
     <View style={{ ...styles.container, paddingTop: statusBarHeight, borderBottomColor: theme['c-border-background'] }}>
+      <View style={styles.toolbar}>
+        <Button style={styles.back} accessibilityLabel={t('back')} onPress={() => { void pop(componentId) }}>
+          <Icon name="chevron-left" size={18} color={theme['c-font']} />
+        </Button>
+        <View style={styles.actions}><ButtonBar /></View>
+      </View>
       <View style={{ flexDirection: 'row', flexGrow: 0, flexShrink: 0, padding: 10 }}>
         <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
         <View style={{ flexDirection: 'column', flexGrow: 1, flexShrink: 1, paddingLeft: 5 }} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
@@ -96,7 +106,6 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
           </View>
         </View>
       </View>
-      <ButtonBar />
       {/* <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ flexGrow: 0, flexShrink: 1, paddingTop: 5, paddingRight: 5 }}>
               <Text style={{ fontSize: 12, color: AppColors.normal20 }} numberOfLines={ 1 }>{playCount || '-'}</Text>
@@ -108,6 +117,9 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
 })
 
 const styles = createStyle({
+  toolbar: { flexDirection: 'row', alignItems: 'center' },
+  back: { paddingHorizontal: 14, paddingVertical: 10 },
+  actions: { flex: 1 },
   container: {
     flexDirection: 'column',
     flexWrap: 'nowrap',

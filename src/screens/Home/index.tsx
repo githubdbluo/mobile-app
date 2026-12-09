@@ -3,6 +3,7 @@ import { useHorizontalMode } from '@/utils/hooks'
 import PageContent from '@/components/PageContent'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
+import { HomeSearchProvider } from './HeaderSearch'
 import Vertical from './Vertical'
 import Horizontal from './Horizontal'
 import { navigations } from '@/navigation'
@@ -27,12 +28,14 @@ export default ({ componentId }: Props) => {
   }, [])
 
   return (
-    <PageContent>
+    <HomeSearchProvider>
+      <PageContent>
       {
         isHorizontalMode
           ? <Horizontal />
           : <Vertical />
       }
-    </PageContent>
+      </PageContent>
+    </HomeSearchProvider>
   )
 }

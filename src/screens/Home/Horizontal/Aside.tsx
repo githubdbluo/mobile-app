@@ -7,7 +7,7 @@ import { createStyle, exitApp as backHome } from '@/utils/tools'
 import { NAV_MENUS } from '@/config/constant'
 import type { InitState } from '@/store/common/state'
 // import commonState from '@/store/common/state'
-import { exitApp, setNavActiveId } from '@/core/common'
+import { setNavActiveId } from '@/core/common'
 import { BorderWidths } from '@/theme'
 import { useSettingValue } from '@/store/setting/hook'
 
@@ -76,7 +76,7 @@ const Header = () => {
   )
 }
 
-type IdType = InitState['navActiveId'] | 'nav_exit' | 'back_home'
+type IdType = InitState['navActiveId'] | 'back_home'
 
 const MenuItem = ({ id, icon, onPress }: {
   id: IdType
@@ -106,13 +106,9 @@ export default memo(() => {
   const theme = useTheme()
   // console.log('render drawer nav')
   const showBackBtn = useSettingValue('common.showBackBtn')
-  const showExitBtn = useSettingValue('common.showExitBtn')
 
   const handlePress = (id: IdType) => {
     switch (id) {
-      case 'nav_exit':
-        exitApp('Exit Btn')
-        return
       case 'back_home':
         backHome()
         return
@@ -135,9 +131,6 @@ export default memo(() => {
       </ScrollView>
       {
         showBackBtn ? <MenuItem id="back_home" icon="home" onPress={handlePress} /> : null
-      }
-      {
-        showExitBtn ? <MenuItem id="nav_exit" icon="exit2" onPress={handlePress} /> : null
       }
     </View>
   )

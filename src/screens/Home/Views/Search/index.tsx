@@ -13,7 +13,7 @@ import { getSearchSetting, saveSearchSetting } from '@/utils/data'
 import { createStyle } from '@/utils/tools'
 import TipList, { type TipListType } from './TipList'
 import List, { type ListType } from './List'
-import { ARTIST_SOURCES, type ArtistSource } from '@/core/search/artist'
+import { ARTIST_SOURCES, isArtistSource, type ArtistSource, type ArtistResult } from '@/core/search/artist'
 import { addHistoryWord, setSearchText, setSearchType } from '@/core/search/search'
 
 
@@ -72,7 +72,7 @@ export default () => {
   const handleSourceChange: HeaderBarProps['onSourceChange'] = (source) => {
     searchInfo.current.source = source
     if (searchInfo.current.searchType === 'artist') {
-      const artistSource = source === 'wy' || source === 'tx' ? source : 'all'
+      const artistSource = isArtistSource(source) ? source : 'all'
       searchInfo.current.artistSource = artistSource
       void saveSearchSetting({ artistSource })
     } else {
@@ -108,7 +108,7 @@ export default () => {
     void addHistoryWord(text)
     listRef.current?.loadList(text, searchInfo.current.source, searchInfo.current.searchType)
   }
-  const handleArtist = (name: string, source: 'wy' | 'tx') => {
+  const handleArtist = (name: string, source: ArtistResult['source']) => {
     setSearchText(name)
     setSearchType('music')
     searchInfo.current.librarySource = source

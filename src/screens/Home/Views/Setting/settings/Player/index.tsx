@@ -23,7 +23,23 @@ export default memo(() => {
   const t = useI18n()
 
   return (
-    <Section title={t('setting_player')}>
+    <Section title={t('setting_player')} labels={[
+      ['setting_player_save_play_time'],
+      ['setting_play_auto_clean_played_list_tip', 'setting_play_auto_clean_played_list'],
+      ['setting_play_handle_audio_focus_tip', 'setting_play_handle_audio_focus'],
+      ['setting_play_handle_audio_focus_tip', 'setting_play_auto_resume_after_interrupt'],
+      ['setting_play_handle_audio_focus_tip', 'setting_play_duck_on_transient'],
+      ['setting_play_handle_audio_focus_tip', 'setting_play_audio_offload_tip', 'setting_play_audio_offload'],
+      ['setting_play_show_bluetooth_lyric'],
+      ['setting_play_show_bluetooth_full_lyric'],
+      ['setting_play_show_notification_lyric', 'setting_play_show_notification_lyric_tip'],
+      ['setting_play_show_notification_image'],
+      ['setting_play_show_translation'],
+      ['setting_play_show_roma'],
+      ['setting_play_s2t'],
+      ['setting_play_cache_size_save_tip', 'setting_play_cache_size', 'setting_play_cache_size_no_cache'],
+      ['setting_play_play_quality'],
+    ]}>
       <IsSavePlayTime />
       <IsAutoCleanPlayedList />
       <IsHandleAudioFocus />
