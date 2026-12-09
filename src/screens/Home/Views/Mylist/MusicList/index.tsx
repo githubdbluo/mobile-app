@@ -15,6 +15,8 @@ import ListMusicSearch, { type ListMusicSearchType } from './ListMusicSearch'
 import MusicPositionModal, { type MusicPositionModalType } from './MusicPositionModal'
 import MetadataEditModal, { type MetadataEditType, type MetadataEditProps } from '@/components/MetadataEditModal'
 import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
+import QualitySelect, { type QualitySelectType } from '@/components/OnlineList/QualitySelect'
+import { startBatchDownload, startDownload } from '@/core/downloadManager'
 
 
 export default () => {
@@ -29,6 +31,7 @@ export default () => {
   const musicPositionModalRef = useRef<MusicPositionModalType>(null)
   const metadataEditTypeRef = useRef<MetadataEditType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
+  const qualitySelectRef = useRef<QualitySelectType>(null)
   const musicToggleModalRef = useRef<MusicToggleModalType>(null)
   const layoutHeightRef = useRef<number>(0)
   const isShowMultipleModeBar = useRef(false)
@@ -113,6 +116,14 @@ export default () => {
     selectedInfoRef.current = info
     metadataEditTypeRef.current?.show(info.musicInfo.meta.filePath)
   }, [])
+  const handleDownload = (info: SelectInfo) => {
+    if (info.selectedList.length) {
+      const tracks = info.selectedList.filter((item): item is LX.Music.MusicInfoOnline => item.source != 'local')
+      if (tracks.length) void startBatchDownload(tracks)
+    } else if (info.musicInfo.source != 'local') {
+      qualitySelectRef.current?.show(info.musicInfo)
+    }
+  }
   const handleUpdateMetadata = useCallback<MetadataEditProps['onUpdate']>((info) => {
     if (!selectedInfoRef.current || selectedInfoRef.current.musicInfo.source != 'local') return
     handleUpdateMusicInfo(selectedInfoRef.current.listId, selectedInfoRef.current.musicInfo, info)
@@ -154,6 +165,7 @@ export default () => {
       <ListMenu
         ref={listMenuRef}
         onPlay={info => { handlePlay(info.listId, info.index) }}
+        onDownload={handleDownload}
         onPlayLater={info => { hancelExitSelect(); handlePlayLater(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }}
         onRemove={info => { hancelExitSelect(); handleRemove(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }}
         onDislikeMusic={info => { void handleDislikeMusic(info.musicInfo) }}
@@ -171,6 +183,7 @@ export default () => {
         onUpdate={handleUpdateMetadata}
       />
       <MusicToggleModal ref={musicToggleModalRef} />
+      <QualitySelect ref={qualitySelectRef} onConfirm={(info, quality) => { void startDownload(info, quality) }} />
     </View>
   )
 }

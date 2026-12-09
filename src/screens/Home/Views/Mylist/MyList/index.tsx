@@ -4,7 +4,7 @@ import ListMenu, { type ListMenuType } from './ListMenu'
 import ListNameEdit, { type ListNameEditType } from './ListNameEdit'
 import List from './List'
 import ListImportExport, { type ListImportExportType } from './ListImportExport'
-import { handleRemove, handleSync, handleScanDownloadDir } from './listAction'
+import { handleRemove, handleSync, handleScanDownloadDir, handleScanLocalFolder } from './listAction'
 import ListMusicSort, { type ListMusicSortType } from './ListMusicSort'
 import DuplicateMusic, { type DuplicateMusicType } from './DuplicateMusic'
 
@@ -47,6 +47,7 @@ export default () => {
             onNew={index => listNameEditRef.current?.showCreate(index)}
             onRename={info => listNameEditRef.current?.show(info)}
             onScanLocal={() => { handleScanDownloadDir().catch(() => {}) }}
+            onScanLocalFolder={() => { void handleScanLocalFolder() }}
             onSort={info => listMusicSortRef.current?.show(info)}
             onDuplicateMusic={info => duplicateMusicRef.current?.show(info)}
             onImport={(info, position) => listImportExportRef.current?.import(info, position)}

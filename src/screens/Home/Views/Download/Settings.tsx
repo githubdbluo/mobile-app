@@ -12,9 +12,7 @@ import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
 import { isExternalStorageManager } from '@/utils/nativeModules/utils'
 import { normalizeFileNameTemplate, hasFileNameToken } from '@/utils/fileNameTemplate'
-
-const DEFAULT_DIR = `${RNFS.DownloadDirectoryPath}/lx-music/music`
-const PRIVATE_DIR = `${RNFS.DocumentDirectoryPath}/downloads`
+import { downloadedMusicPath as DEFAULT_DIR, privateDownloadedMusicPath as PRIVATE_DIR } from '@/utils/fs'
 const NAME_PRESETS = [
   { value: '{title} - {artist}', labelKey: 'dl_file_name_preset_title_artist' },
   { value: '{title}', labelKey: 'dl_file_name_preset_title' },

@@ -22,6 +22,7 @@ export interface ListMenuProps {
   onNew: (position: number) => void
   onRename: (listInfo: LX.List.UserListInfo) => void
   onScanLocal: () => void
+  onScanLocalFolder: () => void
   onSort: (listInfo: LX.List.MyListInfo) => void
   onDuplicateMusic: (listInfo: LX.List.MyListInfo) => void
   onImport: (listInfo: LX.List.MyListInfo, index: number) => void
@@ -42,6 +43,7 @@ export default forwardRef<ListMenuType, ListMenuProps>(({
   onNew,
   onRename,
   onScanLocal,
+  onScanLocalFolder,
   onSort,
   onDuplicateMusic,
   onImport,
@@ -92,6 +94,7 @@ export default forwardRef<ListMenuType, ListMenuProps>(({
       { action: 'new', label: t('list_create') },
       { action: 'rename', disabled: !rename, label: t('list_rename') },
       { action: 'scanLocal', label: t('list_scan_download_dir') },
+      { action: 'scanLocalFolder', label: t('list_scan_local_folder') },
       { action: 'sort', label: t('list_sort') },
       { action: 'duplicateMusic', label: t('lists__duplicate') },
       { action: 'local_file', disabled: !local_file, label: t('list_select_local_file') },
@@ -114,6 +117,9 @@ export default forwardRef<ListMenuType, ListMenuProps>(({
         break
       case 'scanLocal':
         onScanLocal()
+        break
+      case 'scanLocalFolder':
+        onScanLocalFolder()
         break
       case 'sort':
         onSort(selectInfo.listInfo)

@@ -22,6 +22,8 @@ export const externalStorageDirectoryPath = Dirs.SDCardDir
 export const privateStorageDirectoryPath = Dirs.DocumentDir
 // 系统公共下载目录（/storage/emulated/0/Download），用于在线更新安装包
 export const downloadDirectoryPath = RNFS.DownloadDirectoryPath
+export const downloadedMusicPath = `${downloadDirectoryPath}/lx-music/music`
+export const privateDownloadedMusicPath = `${RNFS.DocumentDirectoryPath}/downloads`
 
 export const getExternalStoragePaths = async(is_removable?: boolean) => _getExternalStoragePaths(is_removable)
 

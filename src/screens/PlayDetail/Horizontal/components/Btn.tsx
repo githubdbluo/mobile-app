@@ -15,13 +15,14 @@ export const BTN_ICON_SIZE = 20
  * - 文字模式（传 label）：与播放页「音源/音质」标签（PlayQualityTag）同一套视觉——
  *   1px 细边框 + 极淡主色底 + 主色粗体小字，不铺整块色底；热区不小于 BTN_WIDTH。
  */
-export default ({ icon, label, size, color, onPress, onLongPress }: {
+export default ({ icon, label, size, color, onPress, onLongPress, accessibilityLabel }: {
   icon?: string
   label?: string
   size?: number
   color?: string
   onPress: () => void
   onLongPress?: () => void
+  accessibilityLabel?: string
 }) => {
   const theme = useTheme()
 
@@ -36,7 +37,7 @@ export default ({ icon, label, size, color, onPress, onLongPress }: {
   }
 
   return (
-    <TouchableOpacity style={{ ...styles.cotrolBtn, width: BTN_WIDTH, height: BTN_WIDTH }} activeOpacity={0.5} onPress={onPress} onLongPress={onLongPress}>
+    <TouchableOpacity style={{ ...styles.cotrolBtn, width: BTN_WIDTH, height: BTN_WIDTH }} activeOpacity={0.5} onPress={onPress} onLongPress={onLongPress} accessibilityLabel={accessibilityLabel}>
       {icon ? <Icon name={icon} color={color ?? theme['c-550']} size={size ?? BTN_ICON_SIZE} /> : null}
     </TouchableOpacity>
   )

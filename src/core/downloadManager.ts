@@ -9,7 +9,7 @@ import { getMusicUrl as getOnlineMusicUrl } from '@/core/music/online'
 import { getAvailableQualitys, getDownloadQuality, FULL_QUALITYS_LIST } from '@/core/music/utils'
 import { toast, requestStoragePermission, checkStoragePermissions } from '@/utils/tools'
 import { formatFileNameTemplate } from '@/utils/fileNameTemplate'
-import { existsFile, moveFile, unlink } from '@/utils/fs'
+import { downloadedMusicPath, existsFile, moveFile, privateDownloadedMusicPath, unlink } from '@/utils/fs'
 import { playList } from '@/core/player/player'
 import { shareFile as nativeShareFile, getWIFIIPV4Address, openFileInFileManager, writeAudioTag, isExternalStorageManager } from '@/utils/nativeModules/utils'
 
@@ -117,18 +117,20 @@ const isWifiConnected = async(): Promise<boolean> => {
   }
 }
 
-// 获取下载目录（公共下载目录或用户自定义目录）
+const prepareDownloadDirectory = async(dir: string) => {
+  await RNFS.mkdir(dir)
+  const probe = `${dir}/.lxwrite-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  await RNFS.writeFile(probe, 'w', 'utf8')
+  await RNFS.unlink(probe)
+}
+
+let hasShownPrivateDownloadNotice = false
 const getDownloadDir = async(): Promise<string> => {
   const customDir = settingState.setting['download.dir']
   if (customDir) {
-    await RNFS.mkdir(customDir)
-    // 目录存在≠可写（只读挂载、被系统回收的 SD 卡常见）：写探针文件确认，失败即提示换目录，
-    // 不要把错误拖到真正下载时才暴露
     try {
-      const probe = `${customDir}/.lxwrite`
-      await RNFS.writeFile(probe, 'w', 'utf8')
-      await RNFS.unlink(probe)
-    } catch (e) {
+      await prepareDownloadDirectory(customDir)
+    } catch {
       throw makeError(global.i18n.t('dl_err_dir_not_writable'), 'PERMISSION')
     }
     return customDir
@@ -142,31 +144,18 @@ const getDownloadDir = async(): Promise<string> => {
     if (granted !== true) throw makeError(global.i18n.t('dl_err_no_storage_permission'), 'PERMISSION')
   }
 
-  // Android 11+：向公共下载目录直接写入必须拥有"所有文件访问"权限
-  // （READ_MEDIA_AUDIO 等媒体权限只读，不能授权写入公共目录）
-  // 先尝试创建目录，失败则弹窗引导用户去设置页开启全文件访问
-  // b64：公共目录父文件夹结构 Download/lx-music/{music, logs}——下载音乐进 music 子目录
-  const dir = `${RNFS.DownloadDirectoryPath}/lx-music/music`
   try {
-    await RNFS.mkdir(dir)
-    return dir
-  } catch (e) {
-    if (Platform.OS === 'android' && sdkInt >= 30) {
-      const wantOpen = await new Promise<boolean>((resolve) => {
-        Alert.alert(
-          global.i18n.t('dl_alert_all_files_title'),
-          global.i18n.t('dl_alert_all_files_msg'),
-          [
-            { text: global.i18n.t('cancel'), onPress: () => { resolve(false) } },
-            { text: global.i18n.t('dl_alert_all_files_open'), onPress: () => { resolve(true) } },
-          ],
-        )
-      })
-      if (wantOpen) void Linking.openSettings()
-      throw makeError(global.i18n.t('dl_alert_all_files_title'), 'PERMISSION')
-    }
-    throw e
+    await prepareDownloadDirectory(downloadedMusicPath)
+    return downloadedMusicPath
+  } catch (error) {
+    if (Platform.OS !== 'android' || sdkInt < 30) throw error
   }
+  await prepareDownloadDirectory(privateDownloadedMusicPath)
+  if (!hasShownPrivateDownloadNotice) {
+    hasShownPrivateDownloadNotice = true
+    toast(global.i18n.t('dl_toast_private_fallback'), 'long')
+  }
+  return privateDownloadedMusicPath
 }
 
 const invalidFileNameChars = /[\\/:*?"<>|]+/g
@@ -274,11 +263,9 @@ const runDownload = async(task: LX.Download.ListItem): Promise<void> => {
   // 缓存路径：先下载到 .part，完成后原子移动到正式路径。
   // 中断/失败只留下缓存残件，正式目录永远是完整文件，不会出现半成品（借鉴 MusicFree）
   const partPath = `${filePath}.part`
+  await RNFS.unlink(partPath).catch(() => {})
 
   return new Promise<void>((resolve, reject) => {
-    // 清理上一次中断留下的缓存残件
-    void RNFS.unlink(partPath).catch(() => {})
-
     let lastProgress = 0
     let lastBytes = 0
     let lastTime = Date.now()

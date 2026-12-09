@@ -1,4 +1,4 @@
-import { temporaryDirectoryPath, readDir, unlink, extname } from '@/utils/fs'
+import { temporaryDirectoryPath, readDir, unlink, type FileType } from '@/utils/fs'
 import { readPic as _readPic } from 'react-native-local-media-metadata'
 export {
   type MusicMetadata,
@@ -13,13 +13,18 @@ export {
 let cleared = false
 const picCachePath = temporaryDirectoryPath + '/local-media-metadata'
 
-export const scanAudioFiles = async(dirPath: string) => {
-  const files = await readDir(dirPath)
-  return files.filter(file => {
-    if (file.mimeType?.startsWith('audio/')) return true
-    if (extname(file?.name ?? '') === 'ogg') return true
-    return false
-  }).map(file => file)
+export const scanAudioFiles = async(dirPath: string, recursive = false) => {
+  const audio = new Map<string, FileType>()
+  const folders = new Set([dirPath])
+  for (const folder of folders) {
+    for (const file of await readDir(folder)) {
+      if (file.isDirectory && recursive) folders.add(file.path)
+      if (file.isFile && (file.mimeType?.startsWith('audio/') || /\.(mp3|flac|m4a|aac|ogg|opus|wav|wma|ape|aiff?|alac)$/i.test(file.name))) {
+        audio.set(file.path, file)
+      }
+    }
+  }
+  return [...audio.values()]
 }
 
 const clearPicCache = async() => {
