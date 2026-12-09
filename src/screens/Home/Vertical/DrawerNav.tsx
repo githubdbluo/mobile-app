@@ -5,12 +5,11 @@ import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { useTheme } from '@/store/theme/hook'
 import { Icon } from '@/components/common/Icon'
 import { createStyle, exitApp as backHome } from '@/utils/tools'
-import { NAV_MENUS, LIST_IDS } from '@/config/constant'
+import { NAV_MENUS } from '@/config/constant'
 import type { InitState } from '@/store/common/state'
 // import { navigations } from '@/navigation'
 // import commonState from '@/store/common/state'
 import { exitApp, setNavActiveId } from '@/core/common'
-import { setActiveList } from '@/core/list'
 import Text from '@/components/common/Text'
 import { useSettingValue } from '@/store/setting/hook'
 import { getPlayCount } from '@/core/player/playCount'
@@ -179,8 +178,7 @@ export default memo(() => {
         backHome()
         return
       case 'nav_love':
-        // 定制：侧边栏「收藏」直接打开我的收藏列表
-        setActiveList(LIST_IDS.LOVE)
+        global.app_event.changeLoveListVisible(true)
         break
     }
 

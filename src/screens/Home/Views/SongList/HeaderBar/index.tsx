@@ -46,24 +46,25 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
 
 
   return (
-    <View style={styles.searchBar}>
-      <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-      <Tag ref={tagRef} onTagChange={onTagChange} />
-      <OpenList ref={openListRef} />
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+    <View style={styles.header}>
+      <View style={styles.row}>
+        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+        <Tag ref={tagRef} onTagChange={onTagChange} />
+        <OpenList ref={openListRef} />
+      </View>
+      <View style={styles.row}>
+        <SortTab ref={sortTabRef} onSortChange={onSortChange} />
+      </View>
     </View>
   )
 })
 
 const styles = createStyle({
-  searchBar: {
-    flexDirection: 'row',
-    height: 38,
+  header: {
     zIndex: 2,
-    // paddingRight: 10,
-    // borderBottomWidth: BorderWidths.normal,
   },
-  selector: {
-    width: 86,
+  row: {
+    flexDirection: 'row',
+    minHeight: 38,
   },
 })

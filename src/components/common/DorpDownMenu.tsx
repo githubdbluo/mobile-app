@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-// import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import Menu, { type MenuType, type MenuProps, type Menus } from './Menu'
 import Button, { type BtnType, type BtnProps } from './Button'
-// import { useLayout } from '@/utils/hooks'
+import DropdownIndicator from './DropdownIndicator'
 
 export interface DorpDownMenuProps<T extends Menus> extends Omit<MenuProps<T>, 'width'> {
   children: React.ReactNode
@@ -34,8 +34,11 @@ export default <T extends Menus>({
   }
 
   return (
-    <Button style={btnStyle} ref={buttonRef} onPress={showMenu}>
-      {children}
+    <Button style={btnStyle} ref={buttonRef} onPress={showMenu} accessibilityRole="button">
+      <View style={styles.trigger}>
+        {children}
+        <DropdownIndicator />
+      </View>
       <Menu
         ref={menuRef}
         menus={menus}
@@ -48,3 +51,14 @@ export default <T extends Menus>({
     </Button>
   )
 }
+
+const styles = StyleSheet.create({
+  trigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexGrow: 1,
+    paddingRight: 8,
+    gap: 4,
+  },
+})

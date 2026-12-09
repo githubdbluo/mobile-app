@@ -3,6 +3,7 @@ import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import { forwardRef, useImperativeHandle, useState } from 'react'
+import DropdownIndicator from '@/components/common/DropdownIndicator'
 
 
 export interface CurrentTagBtnProps {
@@ -25,8 +26,9 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
   }))
 
   return (
-    <Button style={styles.btn} onPress={onShowList}>
+    <Button style={styles.btn} onPress={onShowList} accessibilityRole="button">
       <Text style={styles.sourceMenu}>{name}</Text>
+      <DropdownIndicator />
     </Button>
   )
 })
@@ -36,6 +38,9 @@ const styles = createStyle({
   btn: {
     paddingLeft: 15,
     paddingRight: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     justifyContent: 'center',
   },
   sourceMenu: {

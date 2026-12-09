@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import Search from '../Views/Search'
 import SongList from '../Views/SongList'
 import Mylist from '../Views/Mylist'
+import LocalMusic from '../Views/LocalMusic'
 import Leaderboard from '../Views/Leaderboard'
 import Download from '../Views/Download'
 import Setting from '../Views/Setting'
@@ -291,16 +292,18 @@ const viewMap = {
   nav_songlist: 1,
   nav_top: 2,
   nav_love: 3,
-  nav_download: 4,
-  nav_setting: 5,
-  nav_health: 6,
-  nav_source: 7,
+  nav_local_music: 4,
+  nav_download: 5,
+  nav_setting: 6,
+  nav_health: 7,
+  nav_source: 8,
 }
 const indexMap = [
   'nav_search',
   'nav_songlist',
   'nav_top',
   'nav_love',
+  'nav_local_music',
   'nav_download',
   'nav_setting',
   'nav_health',
@@ -399,6 +402,9 @@ const Main = () => {
       </View>
       <View collapsable={false} key="nav_love" style={styles.pageStyle}>
         <MylistPage />
+      </View>
+      <View collapsable={false} key="nav_local_music" style={styles.pageStyle}>
+        <LocalMusic />
       </View>
       <View collapsable={false} key="nav_download" style={styles.pageStyle}>
         <DownloadPage />

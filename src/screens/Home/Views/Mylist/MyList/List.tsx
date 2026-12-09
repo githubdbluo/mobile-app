@@ -78,11 +78,8 @@ export default ({ onShowMenu }: {
   const activeListId = useActiveListId()
 
   const handleToggleList = (item: LX.List.MyListInfo) => {
-    // setVisiblePanel(false)
+    setActiveList(item.id)
     global.app_event.changeLoveListVisible(false)
-    requestAnimationFrame(() => {
-      setActiveList(item.id)
-    })
   }
 
 

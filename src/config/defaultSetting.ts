@@ -83,6 +83,7 @@ const defaultSetting: LX.AppSetting = {
   'download.autoRetry': true,
   'download.notifyComplete': true,
   'download.dir': '',
+  'localMusic.paths': '[]',
 
   'sync.enable': false,
 

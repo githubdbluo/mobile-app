@@ -81,12 +81,11 @@ export default forwardRef(Component) as <S extends Sources>(p: SourceSelectorPro
 
 const styles = createStyle({
   sourceMenu: {
-    height: '100%',
     justifyContent: 'center',
     // paddingTop: 12,
     // paddingBottom: 12,
     paddingLeft: 15,
-    paddingRight: 15,
+    paddingRight: 5,
     // backgroundColor: '#ccc',
 
   },

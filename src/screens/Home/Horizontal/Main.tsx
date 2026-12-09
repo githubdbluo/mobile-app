@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Search from '../Views/Search'
 import SongList from '../Views/SongList'
 import Mylist from '../Views/Mylist'
+import LocalMusic from '../Views/LocalMusic'
 import Leaderboard from '../Views/Leaderboard'
 import Download from '../Views/Download'
 import Setting from '../Views/Setting'
@@ -30,6 +31,7 @@ const Main = () => {
       case 'nav_songlist': return <SongList />
       case 'nav_top': return <Leaderboard />
       case 'nav_love': return <Mylist />
+      case 'nav_local_music': return <LocalMusic />
       case 'nav_download': return <Download />
       case 'nav_setting': return <Setting />
       case 'nav_health': return <Health />
