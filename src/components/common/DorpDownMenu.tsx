@@ -34,7 +34,7 @@ export default <T extends Menus>({
   }
 
   return (
-    <Button style={btnStyle} ref={buttonRef} onPress={showMenu} accessibilityRole="button">
+    <Button style={[styles.button, btnStyle]} ref={buttonRef} onPress={showMenu} accessibilityRole="button">
       <View style={styles.trigger}>
         {children}
         <DropdownIndicator />
@@ -53,11 +53,11 @@ export default <T extends Menus>({
 }
 
 const styles = StyleSheet.create({
+  button: { justifyContent: 'center' },
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    flexGrow: 1,
     paddingRight: 8,
     gap: 4,
   },

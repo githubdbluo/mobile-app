@@ -1,3 +1,4 @@
+import { DEFAULT_SETTING } from '@/config/constant'
 import { getSongListSetting, saveSongListSetting } from '@/utils/data'
 import { useEffect, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -17,7 +18,7 @@ interface SonglistInfo {
 export default () => {
   const headerBarRef = useRef<HeaderBarType>(null)
   const listRef = useRef<ListType>(null)
-  const songlistInfo = useRef<SonglistInfo>({ source: 'kw', sortId: '5', tagId: '' })
+  const songlistInfo = useRef<SonglistInfo>({ ...DEFAULT_SETTING.songList })
 
   useEffect(() => {
     void getSongListSetting().then(info => {
@@ -46,7 +47,8 @@ export default () => {
     // 头部与列表还停在旧源，ref 状态和 songlistInfo.current 已经不一致（"头部是 B、列表是 A"）。
     // 改为先取排序项，缺失就整体不动，保持旧源状态自洽。
     // sortList 里该源可能为空，用可选链兜住后再判空，避免 [0] 越界
-    const firstSort = songlistState.sortList[source]?.[0]
+    const sorts = songlistState.sortList[source]
+    const firstSort = sorts?.find(sort => sort.tid === 'recommend') ?? sorts?.[0]
     if (!firstSort) return
     songlistInfo.current.source = source
     songlistInfo.current.tagId = ''

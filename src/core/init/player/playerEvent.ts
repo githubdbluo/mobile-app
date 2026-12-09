@@ -3,6 +3,7 @@ import { setStatusText } from '@/core/player/playStatus'
 import { getPosition, isEmpty, setStop } from '@/plugins/player'
 import { isActive } from '@/utils/tools'
 import BackgroundTimer from 'react-native-background-timer'
+import { recordPlayHistory } from '@/core/player/playHistory'
 import playerState from '@/store/player/state'
 import { setNowPlayTime } from '@/core/player/progress'
 import { consumePendingPlayback, recordPlaybackStart } from '@/core/healthLog'
@@ -10,6 +11,8 @@ import { logger } from '@/utils/logger'
 
 
 export default () => {
+  let historyTrack: LX.Music.MusicInfo | null = null
+  global.app_event.on('musicToggled', () => { historyTrack = null })
   let retryNum = 0
   let prevTimeoutId: string | null = null
 
@@ -77,6 +80,12 @@ export default () => {
   const handlePlaying = () => {
     setStatusText('')
     clearLoadingTimeout()
+    const item = playerState.playMusicInfo.musicInfo
+    const music = item && ('progress' in item ? item.metadata.musicInfo : item)
+    if (music && music.id !== historyTrack?.id) {
+      historyTrack = music
+      recordPlayHistory(music)
+    }
     // 取链成功不等于用户听到：只有播放器真正进入 playing，才补一条 playback_start。
     // 必须带当前播放歌曲 ID，避免快速切歌时消费上一首遗留的 pending。
     void recordPlaybackStart(consumePendingPlayback(String(playerState.musicInfo.id ?? '')))

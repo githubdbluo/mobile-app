@@ -7,7 +7,7 @@ import LocalMusic from '../Views/LocalMusic'
 import Leaderboard from '../Views/Leaderboard'
 import Download from '../Views/Download'
 import Setting from '../Views/Setting'
-import Health from '../Views/Setting/settings/Health'
+import PlayHistory from '../Views/PlayHistory'
 import CustomSource from '../Views/Setting/settings/CustomSource'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
@@ -197,41 +197,6 @@ const DownloadPage = () => {
 
   return visible ? component : null
 }
-const HealthPage = () => {
-  const [visible, setVisible] = useState(commonState.navActiveId == 'nav_health')
-  const component = useMemo(() => <Health />, [])
-  useEffect(() => {
-    let currentId: CommonState['navActiveId'] = commonState.navActiveId
-    const handleNavIdUpdate = (id: CommonState['navActiveId']) => {
-      currentId = id
-      if (id == 'nav_health') {
-        requestAnimationFrame(() => {
-          setVisible(true)
-        })
-      }
-    }
-    const handleHide = () => {
-      if (currentId != 'nav_setting') return
-      setVisible(false)
-    }
-    const handleConfigUpdated = (keys: Array<keyof LX.AppSetting>) => {
-      if (keys.some(k => hideKeys.includes(k))) handleHide()
-    }
-    global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
-    global.state_event.on('languageChanged', handleHide)
-    global.state_event.on('configUpdated', handleConfigUpdated)
-
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
-      global.state_event.off('languageChanged', handleHide)
-      global.state_event.off('configUpdated', handleConfigUpdated)
-    }
-  }, [])
-
-  return visible ? component : null
-}
 const SourcePage = () => {
   const [visible, setVisible] = useState(commonState.navActiveId == 'nav_source')
   const component = useMemo(() => <CustomSource />, [])
@@ -294,9 +259,9 @@ const viewMap = {
   nav_love: 3,
   nav_local_music: 4,
   nav_download: 5,
-  nav_setting: 6,
-  nav_health: 7,
-  nav_source: 8,
+  nav_play_history: 6,
+  nav_source: 7,
+  nav_setting: 8,
 }
 const indexMap = [
   'nav_search',
@@ -305,9 +270,9 @@ const indexMap = [
   'nav_love',
   'nav_local_music',
   'nav_download',
-  'nav_setting',
-  'nav_health',
+  'nav_play_history',
   'nav_source',
+  'nav_setting',
 ] as const
 
 const Main = () => {
@@ -409,14 +374,14 @@ const Main = () => {
       <View collapsable={false} key="nav_download" style={styles.pageStyle}>
         <DownloadPage />
       </View>
-      <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
-        <SettingPage />
-      </View>
-      <View collapsable={false} key="nav_health" style={styles.pageStyle}>
-        <HealthPage />
+      <View collapsable={false} key="nav_play_history" style={styles.pageStyle}>
+        <PlayHistory />
       </View>
       <View collapsable={false} key="nav_source" style={styles.pageStyle}>
         <SourcePage />
+      </View>
+      <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
+        <SettingPage />
       </View>
       {/* <View collapsable={false} key="nav_search" style={styles.pageStyle}>
         <Search />

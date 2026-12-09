@@ -15,8 +15,11 @@ import { HEADER_HEIGHT } from '@/config/constant'
 import { type InitState as CommonState } from '@/store/common/state'
 import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
 
+import DownloadSettingsButton from '../Views/Download/SettingsButton'
+
 const headerComponents: Partial<Record<CommonState['navActiveId'], React.ReactNode>> = {
   nav_search: <SearchTypeSelector />,
+  nav_download: <DownloadSettingsButton />,
 }
 
 

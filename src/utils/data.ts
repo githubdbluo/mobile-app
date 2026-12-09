@@ -247,6 +247,7 @@ export const saveSearchSetting = async(setting: Partial<typeof DEFAULT_SETTING['
   let requiredSave = false
   if (setting.source && searchSetting.source != setting.source) requiredSave = true
   if (setting.type && searchSetting.type != setting.type) requiredSave = true
+  if (setting.artistSource && searchSetting.artistSource != setting.artistSource) requiredSave = true
   if (setting.temp_source && searchSetting.temp_source != setting.temp_source) requiredSave = true
 
   if (!requiredSave) return
@@ -268,6 +269,10 @@ export const saveSearchHistory = async(historyList: typeof searchHistoryList) =>
 export const getSongListSetting = async() => {
   // eslint-disable-next-line require-atomic-updates
   songListSetting ??= await getData(songListSettingKey) ?? { ...DEFAULT_SETTING.songList }
+  if (songListSetting.version !== DEFAULT_SETTING.songList.version) {
+    songListSetting = { ...DEFAULT_SETTING.songList }
+    saveSongListSettingThrottle()
+  }
   return { ...songListSetting }
 }
 export const saveSongListSetting = async(setting: Partial<typeof DEFAULT_SETTING['songList']>) => {
@@ -288,7 +293,8 @@ export const saveLeaderboardSetting = async(setting: Partial<typeof DEFAULT_SETT
 }
 
 export const getViewPrevState = async() => {
-  return (await getData<{ id: NAV_ID_Type }>(viewPrevStateKey)) ?? { ...DEFAULT_SETTING.viewPrevState }
+  const state = await getData<{ id: NAV_ID_Type | 'nav_health' }>(viewPrevStateKey)
+  return state ? { id: state.id === 'nav_health' ? 'nav_source' as const : state.id } : { ...DEFAULT_SETTING.viewPrevState }
 }
 export const saveViewPrevState = (state: { id: NAV_ID_Type }) => {
   saveViewPrevStateThrottle(state)

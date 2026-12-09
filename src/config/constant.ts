@@ -1,3 +1,4 @@
+import type { SearchType } from '@/store/search/state'
 export const HEADER_HEIGHT = 42
 export const LIST_ITEM_HEIGHT = 54
 export const LIST_SCROLL_POSITION_KEY = '__LIST_SCROLL_POSITION_KEY__'
@@ -109,9 +110,9 @@ export const NAV_MENUS = [
   { id: 'nav_love', icon: 'love' },
   { id: 'nav_local_music', icon: 'album' },
   { id: 'nav_download', icon: 'download-2' },
-  { id: 'nav_setting', icon: 'setting' },
-  { id: 'nav_health', icon: 'available_updates' },
+  { id: 'nav_play_history', icon: 'music_time' },
   { id: 'nav_source', icon: 'list-order' },
+  { id: 'nav_setting', icon: 'setting' },
 ] as const
 
 export type NAV_ID_Type = typeof NAV_MENUS[number]['id']
@@ -142,8 +143,9 @@ export const DEFAULT_SETTING = {
   },
 
   songList: {
-    source: 'kw' as LX.OnlineSource,
-    sortId: 'new',
+    version: 1,
+    source: 'wy' as LX.OnlineSource,
+    sortId: 'recommend',
     tagName: '',
     tagId: '',
   },
@@ -151,7 +153,8 @@ export const DEFAULT_SETTING = {
   search: {
     temp_source: 'kw' as LX.OnlineSource,
     source: 'all' as LX.OnlineSource | 'all',
-    type: 'music' as 'music' | 'songlist',
+    artistSource: 'all' as 'all' | 'wy' | 'tx',
+    type: 'music' as SearchType,
   },
 
   viewPrevState: {

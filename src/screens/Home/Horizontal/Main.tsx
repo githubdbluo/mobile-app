@@ -6,7 +6,7 @@ import LocalMusic from '../Views/LocalMusic'
 import Leaderboard from '../Views/Leaderboard'
 import Download from '../Views/Download'
 import Setting from '../Views/Setting'
-import Health from '../Views/Setting/settings/Health'
+import PlayHistory from '../Views/PlayHistory'
 import CustomSource from '../Views/Setting/settings/CustomSource'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 
@@ -34,7 +34,7 @@ const Main = () => {
       case 'nav_local_music': return <LocalMusic />
       case 'nav_download': return <Download />
       case 'nav_setting': return <Setting />
-      case 'nav_health': return <Health />
+      case 'nav_play_history': return <PlayHistory />
       case 'nav_source': return <CustomSource />
       case 'nav_search':
       default: return <Search />

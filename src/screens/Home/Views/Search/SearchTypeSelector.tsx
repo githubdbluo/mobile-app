@@ -6,12 +6,14 @@ import { type SearchType } from '@/store/search/state'
 import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
+import { setSearchType } from '@/core/search/search'
 import { getSearchSetting } from '@/utils/data'
 import { BorderWidths } from '@/theme'
 
 const SEARCH_TYPE_LIST = [
   'music',
   'songlist',
+  'artist',
 ] as const
 
 export default () => {
@@ -23,6 +25,8 @@ export default () => {
     void getSearchSetting().then(info => {
       setType(info.type)
     })
+    global.app_event.on('searchTypeChanged', setType)
+    return () => { global.app_event.off('searchTypeChanged', setType) }
   }, [])
 
   const list = useMemo(() => {
@@ -30,7 +34,7 @@ export default () => {
   }, [t])
 
   const handleTypeChange = (type: SearchType) => {
-    setType(type)
+    setSearchType(type)
     global.app_event.searchTypeChanged(type)
   }
 

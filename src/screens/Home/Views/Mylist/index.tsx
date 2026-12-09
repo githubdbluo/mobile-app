@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type commonState from '@/store/common/state'
 import MusicList from './MusicList'
 import MyList from './MyList'
+import { PlaylistCountsProvider } from './PlaylistCounts'
 
 export default () => {
   const [showPlaylists, setShowPlaylists] = useState(!global.lx.jumpMyListPosition)
@@ -24,5 +25,5 @@ export default () => {
     }
   }, [showPlaylists])
 
-  return showPlaylists ? <MyList /> : <MusicList />
+  return <PlaylistCountsProvider>{showPlaylists ? <MyList /> : <MusicList />}</PlaylistCountsProvider>
 }

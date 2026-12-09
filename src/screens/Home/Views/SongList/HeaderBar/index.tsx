@@ -65,6 +65,7 @@ const styles = createStyle({
   },
   row: {
     flexDirection: 'row',
-    minHeight: 38,
+    height: 38,
+    alignItems: 'stretch',
   },
 })

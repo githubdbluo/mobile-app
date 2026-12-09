@@ -67,11 +67,7 @@ const Row = ({ label, desc, children }: RowProps) => {
   )
 }
 
-export interface DownloadSettingsProps {
-  /** 列表为空时默认展开，有任务时收起成一行摘要 */
-  defaultExpanded?: boolean
-}
-export default memo(({ defaultExpanded = false }: DownloadSettingsProps) => {
+export default memo(() => {
   const theme = useTheme()
   const t = useI18n()
   const onlyWifi = useSettingValue('download.onlyWifi')
@@ -86,7 +82,6 @@ export default memo(({ defaultExpanded = false }: DownloadSettingsProps) => {
     return preset ? t(preset.labelKey) : value
   }
 
-  const [expanded, setExpanded] = useState(defaultExpanded)
   const [showDirOptions, setShowDirOptions] = useState(false)
   const [showNameOptions, setShowNameOptions] = useState(false)
   const [customDir, setCustomDir] = useState('')
@@ -98,12 +93,6 @@ export default memo(({ defaultExpanded = false }: DownloadSettingsProps) => {
     const normalized = normalizeFileNameTemplate(fileName)
     if (normalized !== fileName) updateSetting({ 'download.fileName': normalized })
   }, [fileName])
-
-  const summary = [
-    dir ? t('dl_summary_dir_custom') : t('dl_summary_dir_default'),
-    t('dl_summary_wifi', { status: onlyWifi ? t('dl_on') : t('dl_off') }),
-    t('dl_summary_task', { num: maxTask }),
-  ].join(' · ')
 
   const pickDir = async() => {
     let picked: { path?: string } | null
@@ -162,185 +151,139 @@ export default memo(({ defaultExpanded = false }: DownloadSettingsProps) => {
   }
 
   return (
-    <View style={styles.container}>
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onPress={() => { setExpanded(v => !v) }}
-        style={{ ...styles.header, backgroundColor: theme['c-content-background'] }}
-      >
-        <View style={styles.headerLeft}>
-          <Text size={14}>{t('dl_settings_title')}</Text>
-          {
-            expanded
-              ? null
-              : <Text size={11} color={theme['c-font-label']} numberOfLines={1} style={styles.summary}>{summary}</Text>
-          }
+    <View style={{ ...styles.body, backgroundColor: theme['c-content-background'] }}>
+      <Row label={t('dl_only_wifi')} desc={t('dl_only_wifi_desc')}>
+        <CheckBox check={onlyWifi} onChange={(v) => { updateSetting({ 'download.onlyWifi': v }) }} />
+      </Row>
+
+      <Row label={t('dl_max_task')} desc={t('dl_max_task_desc')}>
+        <View style={styles.stepper}>
+          <TouchableOpacity
+            onPress={() => { updateSetting({ 'download.maxTask': Math.max(1, maxTask - 1) }) }}
+            style={styles.stepBtn}
+          >
+            <Text size={16} color={maxTask <= 1 ? theme['c-400'] : theme['c-primary']}>−</Text>
+          </TouchableOpacity>
+          <Text size={14} style={styles.stepValue}>{maxTask}</Text>
+          <TouchableOpacity
+            onPress={() => { updateSetting({ 'download.maxTask': Math.min(MAX_TASK_LIMIT, maxTask + 1) }) }}
+            style={styles.stepBtn}
+          >
+            <Text size={16} color={maxTask >= MAX_TASK_LIMIT ? theme['c-400'] : theme['c-primary']}>＋</Text>
+          </TouchableOpacity>
         </View>
-        <Text size={12} color={theme['c-primary']}>{expanded ? t('dl_settings_collapse') : t('dl_settings_expand')}</Text>
-      </TouchableOpacity>
+      </Row>
 
-      {
-        expanded
-          ? (
-              <View style={{ ...styles.body, backgroundColor: theme['c-content-background'] }}>
-                <Row label={t('dl_only_wifi')} desc={t('dl_only_wifi_desc')}>
-                  <CheckBox check={onlyWifi} onChange={(v) => { updateSetting({ 'download.onlyWifi': v }) }} />
-                </Row>
+      <Row label={t('dl_auto_retry')} desc={t('dl_auto_retry_desc')}>
+        <CheckBox check={autoRetry} onChange={(v) => { updateSetting({ 'download.autoRetry': v }) }} />
+      </Row>
 
-                <Row label={t('dl_max_task')} desc={t('dl_max_task_desc')}>
-                  <View style={styles.stepper}>
-                    <TouchableOpacity
-                      onPress={() => { updateSetting({ 'download.maxTask': Math.max(1, maxTask - 1) }) }}
-                      style={styles.stepBtn}
-                    >
-                      <Text size={16} color={maxTask <= 1 ? theme['c-400'] : theme['c-primary']}>−</Text>
-                    </TouchableOpacity>
-                    <Text size={14} style={styles.stepValue}>{maxTask}</Text>
-                    <TouchableOpacity
-                      onPress={() => { updateSetting({ 'download.maxTask': Math.min(MAX_TASK_LIMIT, maxTask + 1) }) }}
-                      style={styles.stepBtn}
-                    >
-                      <Text size={16} color={maxTask >= MAX_TASK_LIMIT ? theme['c-400'] : theme['c-primary']}>＋</Text>
+      <View>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => { setShowDirOptions(v => !v) }}
+          style={styles.row}
+        >
+          <View style={styles.rowLabel}>
+            <Text size={13}>{t('dl_dir')}</Text>
+            <Text size={11} color={theme['c-font-label']} numberOfLines={1} style={styles.rowDesc}>{shortDir(dir, t)}</Text>
+          </View>
+          <Text size={12} color={theme['c-primary']}>{showDirOptions ? t('dl_action_collapse') : t('dl_action_change')}</Text>
+        </TouchableOpacity>
+        {
+          showDirOptions
+            ? (
+                <View style={styles.subPanel}>
+                  <TouchableOpacity onPress={() => { void applyDir('') }} style={styles.option}>
+                    <Text size={12} color={!dir ? theme['c-primary'] : theme['c-font']}>{t('dl_dir_default_option')}</Text>
+                    <Text size={10} color={theme['c-font-label']} numberOfLines={1}>{DEFAULT_DIR}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => { void applyDir(PRIVATE_DIR) }} style={styles.option}>
+                    <Text size={12} color={dir === PRIVATE_DIR ? theme['c-primary'] : theme['c-font']}>{t('dl_dir_private_option')}</Text>
+                    <Text size={10} color={theme['c-font-label']} numberOfLines={1}>{PRIVATE_DIR}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => { void pickDir() }} style={styles.option}>
+                    <Text size={12} color={theme['c-primary']}>{t('dl_dir_pick_option')}</Text>
+                    <Text size={10} color={theme['c-font-label']}>{t('dl_dir_pick_desc')}</Text>
+                  </TouchableOpacity>
+                  <View style={styles.customRow}>
+                    <TextInput
+                      value={customDir}
+                      onChangeText={setCustomDir}
+                      placeholder={t('dl_dir_input_placeholder')}
+                      placeholderTextColor={theme['c-font-label']}
+                      style={{ ...styles.input, color: theme['c-font'], backgroundColor: theme['c-primary-input-background'] }}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                    <TouchableOpacity onPress={() => { void applyDir(customDir.trim()) }} style={styles.confirmBtn}>
+                      <Text size={12} color={theme['c-primary-font']}>{t('dl_save')}</Text>
                     </TouchableOpacity>
                   </View>
-                </Row>
-
-                <Row label={t('dl_auto_retry')} desc={t('dl_auto_retry_desc')}>
-                  <CheckBox check={autoRetry} onChange={(v) => { updateSetting({ 'download.autoRetry': v }) }} />
-                </Row>
-
-                <View>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => { setShowDirOptions(v => !v) }}
-                    style={styles.row}
-                  >
-                    <View style={styles.rowLabel}>
-                      <Text size={13}>{t('dl_dir')}</Text>
-                      <Text size={11} color={theme['c-font-label']} numberOfLines={1} style={styles.rowDesc}>{shortDir(dir, t)}</Text>
-                    </View>
-                    <Text size={12} color={theme['c-primary']}>{showDirOptions ? t('dl_action_collapse') : t('dl_action_change')}</Text>
-                  </TouchableOpacity>
-                  {
-                    showDirOptions
-                      ? (
-                          <View style={styles.subPanel}>
-                            <TouchableOpacity onPress={() => { void applyDir('') }} style={styles.option}>
-                              <Text size={12} color={!dir ? theme['c-primary'] : theme['c-font']}>{t('dl_dir_default_option')}</Text>
-                              <Text size={10} color={theme['c-font-label']} numberOfLines={1}>{DEFAULT_DIR}</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => { void applyDir(PRIVATE_DIR) }} style={styles.option}>
-                              <Text size={12} color={dir === PRIVATE_DIR ? theme['c-primary'] : theme['c-font']}>{t('dl_dir_private_option')}</Text>
-                              <Text size={10} color={theme['c-font-label']} numberOfLines={1}>{PRIVATE_DIR}</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => { void pickDir() }} style={styles.option}>
-                              <Text size={12} color={theme['c-primary']}>{t('dl_dir_pick_option')}</Text>
-                              <Text size={10} color={theme['c-font-label']}>{t('dl_dir_pick_desc')}</Text>
-                            </TouchableOpacity>
-                            <View style={styles.customRow}>
-                              <TextInput
-                                value={customDir}
-                                onChangeText={setCustomDir}
-                                placeholder={t('dl_dir_input_placeholder')}
-                                placeholderTextColor={theme['c-font-label']}
-                                style={{ ...styles.input, color: theme['c-font'], backgroundColor: theme['c-primary-input-background'] }}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                              />
-                              <TouchableOpacity onPress={() => { void applyDir(customDir.trim()) }} style={styles.confirmBtn}>
-                                <Text size={12} color={theme['c-primary-font']}>{t('dl_save')}</Text>
-                              </TouchableOpacity>
-                            </View>
-                          </View>
-                        )
-                      : null
-                  }
                 </View>
+              )
+            : null
+        }
+      </View>
 
-                <View>
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => { setShowNameOptions(v => !v) }}
-                    style={styles.row}
-                  >
-                    <View style={styles.rowLabel}>
-                      <Text size={13}>{t('dl_file_name')}</Text>
-                      <Text size={11} color={theme['c-font-label']} numberOfLines={1} style={styles.rowDesc}>{presetLabel(normalizeFileNameTemplate(fileName))}</Text>
-                    </View>
-                    <Text size={12} color={theme['c-primary']}>{showNameOptions ? t('dl_action_collapse') : t('dl_action_change')}</Text>
-                  </TouchableOpacity>
-                  {
-                    showNameOptions
-                      ? (
-                          <View style={styles.subPanel}>
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presetRow}>
-                              {
-                                NAME_PRESETS.map(preset => (
-                                  <TouchableOpacity
-                                    key={preset.value}
-                                    onPress={() => { applyName(preset.value) }}
-                                    style={{ ...styles.preset, borderColor: normalizeFileNameTemplate(fileName) === preset.value ? theme['c-primary'] : theme['c-font-label'] }}
-                                  >
-                                    <Text size={12} color={normalizeFileNameTemplate(fileName) === preset.value ? theme['c-primary'] : theme['c-font']}>{t(preset.labelKey)}</Text>
-                                  </TouchableOpacity>
-                                ))
-                              }
-                            </ScrollView>
-                            <View style={styles.customRow}>
-                              <TextInput
-                                value={customName}
-                                onChangeText={setCustomName}
-                                placeholder={t('dl_file_name_placeholder')}
-                                placeholderTextColor={theme['c-font-label']}
-                                style={{ ...styles.input, color: theme['c-font'], backgroundColor: theme['c-primary-input-background'] }}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                              />
-                              <TouchableOpacity onPress={() => { applyName(customName) }} style={styles.confirmBtn}>
-                                <Text size={12} color={theme['c-primary-font']}>{t('dl_save')}</Text>
-                              </TouchableOpacity>
-                            </View>
-                            <Text size={10} color={theme['c-font-label']}>{t('dl_file_name_tip')}</Text>
-                          </View>
-                        )
-                      : null
-                  }
+      <View>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => { setShowNameOptions(v => !v) }}
+          style={styles.row}
+        >
+          <View style={styles.rowLabel}>
+            <Text size={13}>{t('dl_file_name')}</Text>
+            <Text size={11} color={theme['c-font-label']} numberOfLines={1} style={styles.rowDesc}>{presetLabel(normalizeFileNameTemplate(fileName))}</Text>
+          </View>
+          <Text size={12} color={theme['c-primary']}>{showNameOptions ? t('dl_action_collapse') : t('dl_action_change')}</Text>
+        </TouchableOpacity>
+        {
+          showNameOptions
+            ? (
+                <View style={styles.subPanel}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presetRow}>
+                    {
+                      NAME_PRESETS.map(preset => (
+                        <TouchableOpacity
+                          key={preset.value}
+                          onPress={() => { applyName(preset.value) }}
+                          style={{ ...styles.preset, borderColor: normalizeFileNameTemplate(fileName) === preset.value ? theme['c-primary'] : theme['c-font-label'] }}
+                        >
+                          <Text size={12} color={normalizeFileNameTemplate(fileName) === preset.value ? theme['c-primary'] : theme['c-font']}>{t(preset.labelKey)}</Text>
+                        </TouchableOpacity>
+                      ))
+                    }
+                  </ScrollView>
+                  <View style={styles.customRow}>
+                    <TextInput
+                      value={customName}
+                      onChangeText={setCustomName}
+                      placeholder={t('dl_file_name_placeholder')}
+                      placeholderTextColor={theme['c-font-label']}
+                      style={{ ...styles.input, color: theme['c-font'], backgroundColor: theme['c-primary-input-background'] }}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                    <TouchableOpacity onPress={() => { applyName(customName) }} style={styles.confirmBtn}>
+                      <Text size={12} color={theme['c-primary-font']}>{t('dl_save')}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <Text size={10} color={theme['c-font-label']}>{t('dl_file_name_tip')}</Text>
                 </View>
+              )
+            : null
+        }
+      </View>
 
-                <Row label={t('dl_notify_complete')} desc={t('dl_notify_complete_desc')}>
-                  <CheckBox check={notifyComplete} onChange={(v) => { updateSetting({ 'download.notifyComplete': v }) }} />
-                </Row>
-              </View>
-            )
-          : null
-      }
+      <Row label={t('dl_notify_complete')} desc={t('dl_notify_complete_desc')}>
+        <CheckBox check={notifyComplete} onChange={(v) => { updateSetting({ 'download.notifyComplete': v }) }} />
+      </Row>
     </View>
   )
 })
 
 const styles = createStyle({
-  container: {
-    paddingLeft: 12,
-    paddingRight: 12,
-    paddingTop: 10,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 12,
-    paddingRight: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderRadius: 6,
-  },
-  headerLeft: {
-    flex: 1,
-    paddingRight: 10,
-  },
-  summary: {
-    marginTop: 2,
-  },
   body: {
     marginTop: 2,
     paddingLeft: 12,

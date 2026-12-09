@@ -71,11 +71,12 @@ const styles = createStyle({
   searchBar: {
     flexDirection: 'row',
     height: 38,
+    alignItems: 'stretch',
     zIndex: 2,
     paddingRight: 10,
     borderBottomWidth: BorderWidths.normal,
   },
   selector: {
-    // width: 86,
+    justifyContent: 'center',
   },
 })

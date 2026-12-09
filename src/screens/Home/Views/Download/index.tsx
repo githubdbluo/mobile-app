@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useState } from 'react'
 import { FlatList, ScrollView, TouchableOpacity, View, type ListRenderItemInfo } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
@@ -19,7 +19,6 @@ import {
   shareDownloadedFile,
 } from '@/core/downloadManager'
 import { QUALITY_NAMES } from '@/components/OnlineList/QualitySelect'
-import DownloadSettings from './Settings'
 import { useI18n } from '@/lang'
 
 const formatSize = (bytes: number) => {
@@ -71,46 +70,30 @@ const getStatusInfo = (item: LX.Download.ListItem, t: TFn): { text: string, isPr
   }
 }
 
-type SectionType = 'active' | 'completed'
-
-interface SectionData {
-  title: string
-  data: LX.Download.ListItem[]
-  type: SectionType
-}
+const FILTERS = ['all', 'running', 'pending', 'failed', 'completed'] as const
+type Filter = typeof FILTERS[number]
 
 export default () => {
   const theme = useTheme()
   const t = useI18n()
   const list = useDownloadList()
-  const listRef = useRef<FlatList>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const groups = useMemo(() => ({
+    all: list,
+    running: list.filter(task => !task.isComplate && task.status === 'run'),
+    pending: list.filter(task => !task.isComplate && (task.status === 'waiting' || task.status === 'pause')),
+    failed: list.filter(task => !task.isComplate && task.status === 'error'),
+    completed: list.filter(task => task.isComplate),
+  }), [list])
+  const hasActiveDownloading = groups.running.length > 0 || groups.pending.some(task => task.status === 'waiting')
+  const hasPaused = groups.pending.some(task => task.status === 'pause')
 
-  const { activeList, completedList, activeCount, completedCount, runningCount, failedCount } = useMemo(() => {
-    const active = list.filter(t => !t.isComplate)
-    const completed = list.filter(t => t.isComplate)
-    return {
-      activeList: active,
-      completedList: completed,
-      activeCount: active.length,
-      completedCount: completed.length,
-      runningCount: active.filter(t => t.status === 'run').length,
-      failedCount: active.filter(t => t.status === 'error').length,
-    }
-  }, [list])
-
-  const hasActiveDownloading = activeList.some(t => t.status === 'run' || t.status === 'waiting')
-
-  // 批量下载时的队列汇总：单首下载不出现，避免打扰
-  const queueSummary = useMemo(() => {
-    const parts = [t('dl_queue_summary', { done: completedCount, total: list.length })]
-    if (runningCount > 0) parts.push(t('dl_queue_running', { count: runningCount }))
-    if (failedCount > 0) parts.push(t('dl_queue_failed', { count: failedCount }))
-    return parts.join(' · ')
-  }, [completedCount, list.length, runningCount, failedCount, t])
-  const hasPaused = activeList.some(t => t.status === 'pause')
+  const retryFailed = async() => {
+    for (const task of groups.failed) await retryDownload(task.id)
+  }
 
   const handlePlay = (item: LX.Download.ListItem) => {
-    const index = completedList.findIndex(t => t.id === item.id)
+    const index = groups.completed.findIndex(t => t.id === item.id)
     if (index < 0) return
     void playDownload(index)
   }
@@ -256,94 +239,51 @@ export default () => {
     )
   }
 
-  // 构建分组数据
-  const sections: SectionData[] = useMemo(() => {
-    const result: SectionData[] = []
-    if (activeCount > 0) {
-      result.push({ title: t('dl_section_active', { num: activeCount }), data: activeList, type: 'active' })
-    }
-    if (completedCount > 0) {
-      result.push({ title: t('dl_section_completed', { num: completedCount }), data: completedList, type: 'completed' })
-    }
-    return result
-  }, [activeList, completedList, activeCount, completedCount, t])
-
-  const renderSectionHeader = (section: SectionData) => (
-    <View style={styles.sectionHeader}>
-      <Text size={13} color={theme['c-font-label']} style={styles.sectionTitle}>{section.title}</Text>
-      {
-        section.type === 'active'
-          ? (
-              <View style={styles.sectionActions}>
-                {
-                  hasActiveDownloading
-                    ? (
-                        <TouchableOpacity onPress={() => { void pauseAllDownload() }} style={styles.sectionBtn}>
-                          <Text size={12} color={theme['c-primary']}>{t('dl_action_pause_all')}</Text>
-                        </TouchableOpacity>
-                      )
-                    : hasPaused
-                      ? (
-                          <TouchableOpacity onPress={() => { void resumeAllDownload() }} style={styles.sectionBtn}>
-                            <Text size={12} color={theme['c-primary']}>{t('dl_action_resume_all')}</Text>
-                          </TouchableOpacity>
-                        )
-                      : null
-                }
-              </View>
-            )
-          : (
-              <TouchableOpacity onPress={() => { void clearCompleted() }} style={styles.sectionBtn}>
-                <Text size={12} color={theme['c-primary']}>{t('dl_action_clear_completed')}</Text>
-              </TouchableOpacity>
-            )
-        }
-    </View>
-  )
-
-  const renderFlatList = (data: LX.Download.ListItem[]) => (
-    <FlatList
-      ref={listRef}
-      data={data}
-      keyExtractor={item => item.id}
-      renderItem={renderItem}
-      contentContainerStyle={styles.listContent}
-    />
-  )
-
-  // 没有任务时整页只有一个提示，正好把下载设置展开铺满（下载相关设置全部收在这里，不再占设置页分组）
-  if (!list.length) {
-    return (
-      <View style={styles.container}>
-        <ScrollView contentContainerStyle={styles.emptyContent} keyboardShouldPersistTaps="handled">
-          <DownloadSettings defaultExpanded />
-          <View style={styles.empty}>
-            <Text size={14} color={theme['c-font-label']}>{t('dl_empty')}</Text>
-            <Text size={12} color={theme['c-font-label']} style={styles.emptyTip}>{t('dl_empty_tip')}</Text>
-          </View>
-        </ScrollView>
-      </View>
-    )
-  }
-
   return (
     <View style={styles.container}>
-      <DownloadSettings />
-      {
-        activeCount >= 2
-          ? (
-              <View style={styles.queueRow}>
-                <Text numberOfLines={1} size={12} color={theme['c-font-label']}>{queueSummary}</Text>
-              </View>
-            )
-          : null
-      }
-      {sections.map(section => (
-        <View key={section.type}>
-          {renderSectionHeader(section)}
-          {renderFlatList(section.data)}
-        </View>
-      ))}
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          {FILTERS.map(id => (
+            <Button key={id} accessibilityRole="tab" accessibilityState={{ selected: filter === id }}
+              style={[styles.filter, { backgroundColor: filter === id ? theme['c-primary-light-200-alpha-700'] : theme['c-content-background'] }]}
+              onPress={() => { setFilter(id) }}>
+              <Text color={filter === id ? theme['c-primary-font-active'] : theme['c-font-label']}>
+                {t(`dl_filter_${id}`)} {groups[id].length}
+              </Text>
+            </Button>
+          ))}
+        </ScrollView>
+      </View>
+      <View style={styles.actions}>
+        {!!groups.failed.length && (filter === 'all' || filter === 'failed') &&
+          <Button style={styles.filter} onPress={() => { void retryFailed() }}>
+            <Text color={theme['c-primary-font']}>{t('dl_retry_failed')}</Text>
+          </Button>}
+        {hasActiveDownloading && (filter === 'all' || filter === 'running' || filter === 'pending') &&
+          <Button style={styles.filter} onPress={() => { void pauseAllDownload() }}>
+            <Text color={theme['c-primary-font']}>{t('dl_action_pause_all')}</Text>
+          </Button>}
+        {hasPaused && (filter === 'all' || filter === 'pending') &&
+          <Button style={styles.filter} onPress={() => { void resumeAllDownload() }}>
+            <Text color={theme['c-primary-font']}>{t('dl_action_resume_all')}</Text>
+          </Button>}
+        {!!groups.completed.length && filter === 'completed' &&
+          <Button style={styles.filter} onPress={() => { void clearCompleted() }}>
+            <Text color={theme['c-primary-font']}>{t('dl_action_clear_completed')}</Text>
+          </Button>}
+      </View>
+      <FlatList
+        data={groups[filter]}
+        keyExtractor={item => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text size={14} color={theme['c-font-label']}>{t('dl_empty')}</Text>
+            {!list.length && <Text size={12} color={theme['c-font-label']} style={styles.emptyTip}>{t('dl_empty_tip')}</Text>}
+          </View>
+        }
+      />
     </View>
   )
 }
@@ -352,24 +292,9 @@ const styles = createStyle({
   container: {
     flex: 1,
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingLeft: 15,
-    paddingRight: 15,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  sectionTitle: {
-    fontWeight: 'bold',
-  },
-  sectionActions: {
-    flexDirection: 'row',
-  },
-  sectionBtn: {
-    marginLeft: 10,
-  },
+  filters: { paddingHorizontal: 12, paddingVertical: 6, gap: 6 },
+  filter: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 5 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12 },
   listContent: {
     paddingLeft: 12,
     paddingRight: 12,
@@ -410,11 +335,6 @@ const styles = createStyle({
     paddingTop: 5,
     paddingBottom: 5,
   },
-  queueRow: {
-    paddingLeft: 15,
-    paddingRight: 15,
-    paddingBottom: 6,
-  },
   progressArea: {
     marginTop: 8,
   },
@@ -451,9 +371,6 @@ const styles = createStyle({
   },
   sortBtn: {
     marginLeft: 12,
-  },
-  emptyContent: {
-    paddingBottom: 40,
   },
   empty: {
     flex: 1,

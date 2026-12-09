@@ -18,17 +18,15 @@ export default {
   limit_song: 100000,
   successCode: 200,
   cookie: 'MUSIC_U=',
+  recommendedCursors: new Map(),
   sortList: [
+    { name: '推荐', tid: 'recommend', id: 'recommend' },
     {
       name: '最热',
       tid: 'hot',
       id: 'hot',
     },
-    // {
-    //   name: '最新',
-    //   tid: 'new',
-    //   id: 'new',
-    // },
+    { name: '最新', tid: 'new', id: 'new' },
   ],
   regExps: {
     listDetailLink: /^.+(?:\?|&)id=(\d+)(?:&.*$|#.*$|$)/,
@@ -202,9 +200,15 @@ export default {
   getList(sortId, tagId, page, tryNum = 0) {
     if (tryNum > 2) return Promise.reject(new Error('try max num'))
     if (this._requestObj_list) this._requestObj_list.cancelHttp()
-    this._requestObj_list = httpFetch('https://music.163.com/weapi/playlist/list', {
+    const recommended = sortId === 'recommend'
+    const category = tagId || '全部'
+    if (recommended && page === 1) this.recommendedCursors.delete(category)
+    const cursorKey = page - 1
+    const lasttime = this.recommendedCursors.get(category)?.get(cursorKey)
+    const endpoint = recommended ? 'highquality/list' : 'list'
+    this._requestObj_list = httpFetch('https://music.163.com/weapi/playlist/' + endpoint, {
       method: 'post',
-      form: weapi({
+      form: weapi(recommended ? { cat: category, lasttime: lasttime ?? 0, limit: this.limit_list, total: true } : {
         cat: tagId || '全部', // 全部,华语,欧美,日语,韩语,粤语,小语种,流行,摇滚,民谣,电子,舞曲,说唱,轻音乐,爵士,乡村,R&B/Soul,古典,民族,英伦,金属,朋克,蓝调,雷鬼,世界音乐,拉丁,另类/独立,New Age,古风,后摇,Bossa Nova,清晨,夜晚,学习,工作,午休,下午茶,地铁,驾车,运动,旅行,散步,酒吧,怀旧,清新,浪漫,性感,伤感,治愈,放松,孤独,感动,兴奋,快乐,安静,思念,影视原声,ACG,儿童,校园,游戏,70后,80后,90后,网络歌曲,KTV,经典,翻唱,吉他,钢琴,器乐,榜单,00后
         order: sortId, // hot,new
         limit: this.limit_list,
@@ -215,9 +219,14 @@ export default {
     return this._requestObj_list.promise.then(({ body }) => {
       // console.log(body)
       if (body.code !== this.successCode) return this.getList(sortId, tagId, page, ++tryNum)
+      const playlists = body.playlists ?? []
+      if (recommended && playlists.length) {
+        if (!this.recommendedCursors.has(category)) this.recommendedCursors.set(category, new Map())
+        this.recommendedCursors.get(category).set(page, body.lasttime ?? playlists[playlists.length - 1].updateTime)
+      }
       return {
-        list: this.filterList(body.playlists),
-        total: parseInt(body.total),
+        list: this.filterList(playlists),
+        total: recommended ? (page - 1) * this.limit_list + playlists.length + (body.more && playlists.length ? this.limit_list : 0) : parseInt(body.total),
         page,
         limit: this.limit_list,
         source: 'wy',

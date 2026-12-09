@@ -8,7 +8,7 @@ export default {
   page: 0,
   allPage: 1,
   successCode: 0,
-  musicSearch(str, page, limit, retryNum = 0) {
+  musicSearch(str, page, limit, retryNum = 0, searchType = 0) {
     if (retryNum > 5) return Promise.reject(new Error('搜索失败'))
     const searchRequest = signRequest({
       comm: {
@@ -36,7 +36,7 @@ export default {
           page_num: page,
           query: str,
           remoteplace: 'txt.newclient.top',
-          search_type: 0,
+          search_type: searchType,
           searchid: this.getSearchId(),
         },
       },
@@ -45,7 +45,7 @@ export default {
       // console.log(body)
       const req = body?.['music.search.SearchCgiService'] ?? body?.req
       if (!req || body.code != this.successCode || req.code != this.successCode) {
-        return this.musicSearch(str, page, limit, ++retryNum)
+        return this.musicSearch(str, page, limit, ++retryNum, searchType)
       }
       return req.data
     })

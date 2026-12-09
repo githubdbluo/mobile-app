@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
@@ -13,8 +13,6 @@ import { exitApp, setNavActiveId } from '@/core/common'
 import Text from '@/components/common/Text'
 import { useSettingValue } from '@/store/setting/hook'
 import { getPlayCount } from '@/core/player/playCount'
-import { useTimeoutExitTimeInfo } from '@/core/player/timeoutExit'
-import TimeoutExitEditModal, { type TimeoutExitEditModalType, useTimeInfo } from '@/components/TimeoutExitEditModal'
 
 // 播放时长格式化：秒 → "M:SS" 或 "H:MM:SS"
 const formatPlayTime = (seconds: number) => {
@@ -124,45 +122,6 @@ const MenuItem = ({ id, icon, onPress }: {
 }
 
 // 定时关闭菜单项：显示剩余时间（每秒更新），点击弹出设置
-const TimeoutExitMenuItem = () => {
-  const t = useI18n()
-  const theme = useTheme()
-  const modalRef = useRef<TimeoutExitEditModalType>(null)
-  const timeInfo = useTimeInfo()
-  const { time, isPlayedStop } = useTimeoutExitTimeInfo()
-
-  const active = time >= 0
-  const remainText = active
-    ? (() => {
-        const h = Math.floor(time / 3600)
-        const m = Math.floor((time % 3600) / 60)
-        const s = Math.floor(time % 60)
-        const mm = String(m).padStart(2, '0')
-        const ss = String(s).padStart(2, '0')
-        return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
-      })()
-    : ''
-
-  return (
-    <>
-      <TouchableOpacity style={styles.menuItem} onPress={() => {
-        global.app_event.changeMenuVisible(false)
-        modalRef.current?.show()
-      }}>
-        <View style={styles.iconContent}>
-          <Icon name="music_time" size={20} color={active ? theme['c-primary-font-active'] : theme['c-font-label']} />
-        </View>
-        <Text style={styles.text} color={active ? theme['c-primary-font'] : undefined}>
-          {active ? t('timeout_exit_sidebar_remaining', { time: remainText })
-            : isPlayedStop ? t('timeout_exit_sidebar_waiting')
-              : t('nav_timeout_exit')}
-        </Text>
-      </TouchableOpacity>
-      <TimeoutExitEditModal ref={modalRef} timeInfo={timeInfo} />
-    </>
-  )
-}
-
 export default memo(() => {
   const theme = useTheme()
   // console.log('render drawer nav')
@@ -192,9 +151,7 @@ export default memo(() => {
       <Header />
       <ScrollView style={styles.menus}>
         <View style={styles.list}>
-          {NAV_MENUS.slice(0, 6).map(menu => <MenuItem key={menu.id} id={menu.id} icon={menu.icon} onPress={handlePress} />)}
-          <TimeoutExitMenuItem />
-          {NAV_MENUS.slice(6).map(menu => <MenuItem key={menu.id} id={menu.id} icon={menu.icon} onPress={handlePress} />)}
+          {NAV_MENUS.map(menu => <MenuItem key={menu.id} id={menu.id} icon={menu.icon} onPress={handlePress} />)}
         </View>
       </ScrollView>
 

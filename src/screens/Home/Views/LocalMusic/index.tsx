@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
+import Input from '@/components/common/Input'
 import Text from '@/components/common/Text'
 import { LIST_IDS } from '@/config/constant'
 import { updateSetting } from '@/core/common'
@@ -35,7 +36,12 @@ export default () => {
   const selectedFolders = useMemo(() => parseFolders(savedFolders), [savedFolders])
   const playMusic = usePlayMusicInfo()
   const [active, setActive] = useState(commonState.navActiveId == 'nav_local_music')
+  const [query, setQuery] = useState('')
   const [tracks, setTracks] = useState<LX.Music.MusicInfoLocal[]>([])
+  const visibleTracks = useMemo(() => {
+    const text = query.trim().toLocaleLowerCase()
+    return text ? tracks.filter(track => (track.name + ' ' + track.singer).toLocaleLowerCase().includes(text)) : tracks
+  }, [query, tracks])
   const [failedPaths, setFailedPaths] = useState<string[]>([])
   const [scanning, setScanning] = useState(false)
   const [manageFolders, setManageFolders] = useState(false)
@@ -46,6 +52,9 @@ export default () => {
   const downloadFolders = useMemo(() => configuredDownloadPath
     ? [configuredDownloadPath]
     : [downloadedMusicPath, privateDownloadedMusicPath], [configuredDownloadPath])
+  const defaultDownloadFolder = downloadFolders[0]
+  const actionBackground = { backgroundColor: theme['c-primary-light-200-alpha-700'] }
+  const actionColor = theme['c-primary-font']
   const invalidateScan = useCallback(() => { scanId.current++ }, [])
 
   const refresh = useCallback(async(force = false) => {
@@ -124,7 +133,7 @@ export default () => {
     if (startingPlayback.current) return
     startingPlayback.current = true
     try {
-      await setTempList(LOCAL_LIST_ID, tracks)
+      await setTempList(LOCAL_LIST_ID, visibleTracks)
       await playList(LIST_IDS.TEMP, index)
     } catch {
       toast(t('local_music_play_failed'))
@@ -138,42 +147,44 @@ export default () => {
     <View style={styles.container}>
       <View style={styles.toolbar}>
         <Text>{t('local_music_count', { count: tracks.length })}</Text>
-        <Button style={styles.action} disabled={scanning} onPress={() => { void refresh(true) }}>
-          <Text>{t('local_music_rescan')}</Text>
+        <Button style={[styles.action, styles.highlight, actionBackground]} disabled={scanning} onPress={() => { void refresh(true) }}>
+          <Text color={actionColor}>{t('local_music_rescan')}</Text>
         </Button>
-        <Button style={styles.action} onPress={() => { setManageFolders(!manageFolders) }}>
-          <Text>{t('local_music_folders')}</Text>
+        <Button style={[styles.action, styles.highlight, actionBackground]} onPress={() => { setManageFolders(!manageFolders) }}>
+          <Text color={actionColor}>{t(manageFolders ? 'local_music_hide_folders' : 'local_music_folders')}</Text>
         </Button>
       </View>
       {manageFolders && (
         <View>
+          <Text style={styles.action} size={12} numberOfLines={2}>{t('dl_dir')} · {defaultDownloadFolder}</Text>
           <FlatList
             style={styles.folders}
-            data={[...new Set([...downloadFolders, ...selectedFolders])]}
+            data={selectedFolders}
             keyExtractor={path => path}
             renderItem={({ item: path }) => (
               <View style={styles.folder}>
                 <Text style={styles.name} size={12} numberOfLines={2}>{path}</Text>
-                {downloadFolders.includes(path)
-                  ? <Text style={styles.action} size={12}>{t('dl_dir')}</Text>
-                  : <Button style={styles.action} onPress={() => { updateSetting({ 'localMusic.paths': JSON.stringify(selectedFolders.filter(folder => folder != path)) }) }}>
-                    <Text>{t('local_music_remove_folder')}</Text>
-                  </Button>}
+                <Button style={styles.action} onPress={() => { updateSetting({ 'localMusic.paths': JSON.stringify(selectedFolders.filter(folder => folder != path)) }) }}>
+                  <Text color={actionColor}>{t('local_music_remove_folder')}</Text>
+                </Button>
               </View>
             )}
           />
-          <Button style={styles.action} onPress={() => { void addFolder() }}>
-            <Text>{t('local_music_add_folder')}</Text>
+          <Button style={[styles.action, styles.addFolder, styles.highlight, actionBackground]} onPress={() => { void addFolder() }}>
+            <Text color={actionColor}>{t('local_music_add_folder')}</Text>
           </Button>
         </View>
       )}
+      <View style={styles.search}>
+        <Input placeholder={t('local_music_search')} value={query} onChangeText={setQuery} clearBtn />
+      </View>
       {!!failedPaths.length && <Text style={styles.action} size={12}>{t('local_music_folder_errors', { count: failedPaths.length })}</Text>}
       <FlatList
-        data={tracks}
+        data={visibleTracks}
         keyExtractor={track => track.id}
         refreshing={scanning}
         onRefresh={() => { void refresh(true) }}
-        ListEmptyComponent={<Text style={styles.action}>{t(scanning ? 'local_music_scanning' : 'local_music_empty')}</Text>}
+        ListEmptyComponent={<Text style={styles.action}>{t(scanning ? 'local_music_scanning' : query.trim() ? 'local_music_no_matches' : 'local_music_empty')}</Text>}
         renderItem={({ item, index }) => (
           <Button style={styles.track} onPress={() => { void play(index) }}>
             <View style={styles.name}>
@@ -192,8 +203,11 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingHorizontal: 12, gap: 4 },
   folders: { maxHeight: 160 },
+  search: { flexDirection: 'row', paddingHorizontal: 12 },
   folder: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12 },
   action: { paddingHorizontal: 12, paddingVertical: 9 },
+  highlight: { borderRadius: 5 },
+  addFolder: { marginHorizontal: 12, marginBottom: 6 },
   track: { flexDirection: 'row', alignItems: 'center', padding: 12, minHeight: 48 },
   name: { flex: 1, marginRight: 10 },
 })
