@@ -69,10 +69,12 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
     let edit_metadata = false
     let has_url_cache = false
     const isLocal = musicInfo.source == 'local'
+    const { selectedList } = selectInfoRef.current
+    const canDownload = selectedList.length ? selectedList.some(item => item.source != 'local') : !isLocal
     const menu = [
       { action: 'play', label: t('play') },
       { action: 'playLater', label: t('play_later') },
-      { action: 'download', disabled: isLocal && !selectInfoRef.current.selectedList.some(item => item.source != 'local'), label: t('list_action_download') },
+      { action: 'download', disabled: !canDownload, label: t('list_action_download') },
       { action: 'add', label: t('add_to') },
       { action: 'move', label: t('move_to') },
       { action: 'changePosition', label: t('change_position') },
