@@ -1,5 +1,5 @@
 
-import { searchTrackCover } from './coverSearch'
+import { resolveLocalCover, shareLocalCover } from './localCover'
 import { Buffer } from 'buffer'
 import { saveLyric, saveMusicUrl } from '@/utils/data'
 import { updateListMusics } from '@/core/list'
@@ -10,11 +10,10 @@ import {
   getOnlineOtherSourceLyricInfo,
   getOnlineOtherSourceMusicUrl,
   getOnlineOtherSourceMusicUrlByLocal,
-  getOnlineOtherSourcePicByLocal,
   getOtherSource,
 } from './utils'
 import { getLocalFilePath } from '@/utils/music'
-import { readLyric, readPic } from '@/utils/localMediaMetadata'
+import { readLyric } from '@/utils/localMediaMetadata'
 import { stat } from '@/utils/fs'
 
 const getOtherSourceByLocal = async<T>(musicInfo: LX.Music.MusicInfoLocal, handler: (infos: LX.Music.MusicInfoOnline[]) => Promise<T>) => {
@@ -111,24 +110,12 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onTo
   skipFilePic?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
-  if (!isRefresh && !skipFilePic) {
-    let pic = await readPic(musicInfo.meta.filePath).catch(() => null)
-    if (pic) {
-      if (pic.startsWith('/')) pic = `file://${pic}`
-      return pic
-    }
-
-    if (musicInfo.meta.picUrl) return musicInfo.meta.picUrl
+  if (!isRefresh && !skipFilePic && musicInfo.meta.picUrl) {
+    shareLocalCover(musicInfo.meta.filePath, musicInfo.meta.picUrl)
+    return musicInfo.meta.picUrl
   }
-
-  try {
-    return await getOnlineOtherSourcePicByLocal(musicInfo).then(({ url }) => {
-      return url
-    })
-  } catch {}
-
   onToggleSource()
-  const url = await searchTrackCover(musicInfo)
+  const url = await resolveLocalCover(musicInfo, isRefresh ? musicInfo.meta.picUrl ?? undefined : undefined, skipFilePic)
   if (url && listId) {
     musicInfo.meta.picUrl = url
     void updateListMusics([{ id: listId, musicInfo }])

@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, StyleSheet, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { Icon } from '@/components/common/Icon'
 import { useHomeQuery } from '../../HeaderSearch'
@@ -50,7 +51,7 @@ export default () => {
             <Icon name="chevron-right" size={14} color={theme['c-font']} />
           </Button>
         </View>}
-      <FlatList
+      <PositionedList
         data={matches}
         keyExtractor={(entry, index) => entry.playedAt + '-' + index}
         keyboardShouldPersistTaps="handled"

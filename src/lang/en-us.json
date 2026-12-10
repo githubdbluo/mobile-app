@@ -208,6 +208,8 @@
   "list_select_local_file_result_tip": "Found {total} song(s), all added!",
   "list_select_local_file_temp_add_tip": "Found {total} matching files, quickly added to the current list, will now start the file metadata reading process. Please do not exit the app!",
   "list_select_range": "Range",
+  "list_jump_first": "Jump to start",
+  "list_jump_last": "Jump to end",
   "list_batch_actions": "Batch actions",
   "list_select_single": "Single",
   "list_select_unall": "Select none",

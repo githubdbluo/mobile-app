@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useMemo, useState } from 'react'
-import { FlatList, ScrollView, TouchableOpacity, View, type ListRenderItemInfo } from 'react-native'
+import { ScrollView, TouchableOpacity, View, type ListRenderItemInfo } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
@@ -252,7 +253,7 @@ export default () => {
             <Text color={theme['c-primary-font']}>{t('dl_action_clear_completed')}</Text>
           </Button>}
       </View>
-      <FlatList
+      <PositionedList
         data={groups[filter]}
         keyExtractor={item => item.id}
         renderItem={renderItem}

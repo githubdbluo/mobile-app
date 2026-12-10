@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { FlatList, Image, StyleSheet, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { Icon } from '@/components/common/Icon'
 import Text from '@/components/common/Text'
@@ -50,7 +51,7 @@ export default forwardRef<MusicListType, { onArtist: (name: string, source: Arti
   }), [])
 
   return (
-    <FlatList
+    <PositionedList
       data={items}
       keyExtractor={item => item.source + ':' + item.id}
       keyboardShouldPersistTaps="handled"

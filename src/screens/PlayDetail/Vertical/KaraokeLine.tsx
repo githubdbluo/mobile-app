@@ -11,7 +11,9 @@ export default ({ text, start, end, size = 22, wrap = false }: { text: string, s
   const playing = useIsPlay()
   const rate = useSettingValue('player.playbackRate')
   const glyphs = useMemo(() => Array.from(text), [text])
-  const duration = Math.max(500, end - start)
+  const window = Math.max(1, end - start)
+  // Finish slightly before the line-change callback to allow for timer and paint latency.
+  const duration = Math.max(1, window - Math.min(120, window * 0.12))
   const [lit, setLit] = useState(0)
   const clock = useRef({ position: nowPlayTime * 1000, at: performance.now(), playing, rate })
 

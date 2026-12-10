@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { memo, useEffect, useRef } from 'react'
-import { View, TouchableOpacity, FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
+import { View, TouchableOpacity, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
 import { Icon } from '@/components/common/Icon'
 
@@ -115,7 +116,7 @@ export default ({ onShowMenu }: {
   }
 
   return (
-    <FlatList
+    <PositionedList
       ref={flatListRef}
       onScroll={handleScroll}
       style={styles.container}

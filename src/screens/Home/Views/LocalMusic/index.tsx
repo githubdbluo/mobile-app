@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useMemo, useRef, useState } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { useHomeQuery } from '../../HeaderSearch'
 import Text from '@/components/common/Text'
@@ -79,7 +80,7 @@ export default () => {
       {manageFolders && (
         <View>
           <Text style={styles.action} size={12} numberOfLines={2}>{t('dl_dir')} · {defaultDownloadFolder}</Text>
-          <FlatList
+          <PositionedList
             style={styles.folders}
             data={selectedFolders}
             keyExtractor={path => path}
@@ -98,7 +99,7 @@ export default () => {
         </View>
       )}
       {!!failedPaths.length && <Text style={styles.action} size={12}>{t('local_music_folder_errors', { count: failedPaths.length })}</Text>}
-      <FlatList
+      <PositionedList
         data={visibleTracks}
         keyExtractor={track => track.id}
         ListEmptyComponent={<Text style={styles.action}>{t(scanning ? 'local_music_scanning' : query.trim() ? 'local_music_no_matches' : 'local_music_empty')}</Text>}

@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { type FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { Icon } from '@/components/common/Icon'
 import Modal, { type ModalType } from '@/components/common/Modal'
@@ -49,7 +50,7 @@ const Queue = ({ close }: { close: () => void }) => {
             <Icon name="close" size={15} color={theme['c-font']} />
           </Button>
         </View>
-        <FlatList<QueueItem>
+        <PositionedList<QueueItem>
           key={listId ?? ''}
           ref={ref}
           data={list}

@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useState, forwardRef, useImperativeHandle, type Ref } from 'react'
-import { FlatList, type FlatListProps } from 'react-native'
+import { type FlatListProps } from 'react-native'
 
 // import InsetShadow from 'react-native-inset-shadow'
 
@@ -27,7 +28,7 @@ const List = <T extends ItemT<T>>(props: ListProps<T>, ref: Ref<ListType<T>>) =>
     },
   }))
 
-  return <FlatList removeClippedSubviews={true} keyboardShouldPersistTaps={'always'} {...props} data={list} />
+  return <PositionedList removeClippedSubviews={true} keyboardShouldPersistTaps={'always'} {...props} data={list} />
 }
 
 export default forwardRef(List) as

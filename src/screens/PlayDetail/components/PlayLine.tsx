@@ -1,10 +1,9 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
-import { type NativeScrollEvent, type NativeSyntheticEvent, View, TouchableOpacity, Animated } from 'react-native'
+import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, Animated } from 'react-native'
 import Text from '@/components/common/Text'
+import { POSITION_RAIL_WIDTH } from '@/components/common/PositionedList'
 import { createStyle } from '@/utils/tools'
 import { type Lines } from 'lrc-file-parser'
-import { useTheme } from '@/store/theme/hook'
-import { BorderWidths } from '@/theme'
 import { formatPlayTime2 } from '@/utils'
 import { Icon } from '@/components/common/Icon'
 
@@ -23,7 +22,6 @@ export interface PlayLineProps {
 const ANIMATION_DURATION = 300
 
 export default forwardRef<PlayLineType, PlayLineProps>(({ onPlayLine }, ref) => {
-  const theme = useTheme()
   const [scrollInfo, setScrollInfo] = useState<NativeSyntheticEvent<NativeScrollEvent>['nativeEvent'] | null>(null)
   const [listLayoutInfo, setListLayoutInfo] = useState<{ spaceHeight: number, lineHeights: number[] }>({ spaceHeight: 0, lineHeights: [] })
   const [lyricLines, setLyricLines] = useState<Lines>([])
@@ -37,8 +35,8 @@ export default forwardRef<PlayLineType, PlayLineProps>(({ onPlayLine }, ref) => 
       toValue: visible ? 1 : 0,
       duration: ANIMATION_DURATION,
       useNativeDriver: true,
-    }).start(() => {
-      if (!visible) setVisible(false)
+    }).start(({ finished }) => {
+      if (finished && !visible) setVisible(false)
     })
   }
 
@@ -63,74 +61,46 @@ export default forwardRef<PlayLineType, PlayLineProps>(({ onPlayLine }, ref) => 
     },
   }))
 
-  const handlePlayLine = () => {
-    onPlayLine(time / 1000)
+  if (!scrollInfo || !visible || !lyricLines.length) return null
+  const { height } = scrollInfo.layoutMeasurement
+  const scrollY = scrollInfo.contentOffset.y
+  const focus = scrollY + height * 0.4
+  let lineTop = listLayoutInfo.spaceHeight
+  let cue: { time: number, top: number, height: number } | undefined
+  for (const [index, rowHeight] of listLayoutInfo.lineHeights.entries()) {
+    const line = lyricLines[index]
+    if (!line || !Number.isFinite(rowHeight)) break
+    if (lineTop + rowHeight >= focus || index === lyricLines.length - 1) {
+      const panelHeight = Math.min(height, Math.max(44, rowHeight))
+      const centered = lineTop - scrollY + (rowHeight - panelHeight) / 2
+      cue = { time: Math.max(0, line.time / 1000), top: Math.max(0, Math.min(height - panelHeight, centered)), height: panelHeight }
+      break
+    }
+    lineTop += rowHeight
   }
+  if (!cue) return null
 
-  if (!scrollInfo || !visible) return null
-  const offset = scrollInfo.contentOffset.y + scrollInfo.layoutMeasurement.height * 0.4
-  let lineOffset = listLayoutInfo.spaceHeight
-  let targetLineNum = -1
-  for (let line = 0; line < listLayoutInfo.lineHeights.length; line++) {
-    lineOffset += listLayoutInfo.lineHeights[line]
-    if (lineOffset < offset) continue
-    targetLineNum = line
-    break
-  }
-  if (targetLineNum == -1) targetLineNum = listLayoutInfo.lineHeights.length - 1
-  const time = lyricLines[targetLineNum]?.time ?? 0
-  const timeLabel = formatPlayTime2(time / 1000)
+  const { time, top } = cue
+  const timeLabel = formatPlayTime2(time)
   return (
-    <Animated.View style={{ ...styles.playLine, opacity: opsAnim }}>
-      <Text style={styles.label} color={theme['c-primary-font']} size={13}>{timeLabel}</Text>
-      <View style={styles.lineContent}>
-        <View style={{ ...styles.line, borderBottomColor: theme['c-primary-alpha-700'] }} />
-        <TouchableOpacity style={styles.button} onPress={handlePlayLine}>
-          <Icon name="play" color={theme['c-button-font']} size={18} />
-        </TouchableOpacity>
-      </View>
+    <Animated.View style={[styles.playLine, { top, height: cue.height, opacity: opsAnim }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={timeLabel} style={styles.target} onPress={() => { onPlayLine(time) }}>
+        <Text size={12} color="#FFFFFF">{timeLabel}</Text>
+        <Icon name="play" color="#FFFFFF" size={18} />
+      </Pressable>
     </Animated.View>
   )
 })
 
 const styles = createStyle({
-  playLine: {
-    position: 'absolute',
-    width: '100%',
-    top: '40%',
-    left: 0,
-    height: 2,
-    // paddingTop: 5,
-    // paddingBottom: 5,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-  },
-  label: {
-    position: 'absolute',
-    right: 45,
-    bottom: 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  lineContent: {
-    // backgroundColor: 'rgba(0,0,0,0.1)',
-    position: 'absolute',
-    width: '100%',
-    height: 20,
-    top: -10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  line: {
-    marginLeft: 30,
-    borderBottomWidth: BorderWidths.normal2,
-    borderStyle: 'dashed',
+  playLine: { position: 'absolute', left: 10, right: POSITION_RAIL_WIDTH + 10, zIndex: 2 },
+  target: {
     flex: 1,
-  },
-  button: {
-    flex: 0,
-    paddingLeft: 5,
-    paddingRight: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    borderRadius: 7,
+    backgroundColor: 'rgba(215,245,227,0.20)',
   },
 })

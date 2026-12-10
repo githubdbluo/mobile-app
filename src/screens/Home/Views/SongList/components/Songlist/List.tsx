@@ -1,5 +1,6 @@
+import PositionedList, { POSITION_RAIL_WIDTH } from '@/components/common/PositionedList'
 import { useRef, useState, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, View, RefreshControl, type FlatListProps } from 'react-native'
+import { type FlatList, View, RefreshControl, type FlatListProps } from 'react-native'
 
 import ListItem from './ListItem'
 // import { navigations } from '@/navigation'
@@ -112,14 +113,15 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
   // console.log(Math.trunc(width * 0.125), itemWidth)
   // console.log(itemWidth, MIN_WIDTH, GAP, width)
   const rowInfo = useMemo(() => {
-    let w = width - GAP
-    let n = width / (MIN_WIDTH + GAP)
+    const listWidth = width - POSITION_RAIL_WIDTH
+    let w = listWidth - GAP
+    let n = listWidth / (MIN_WIDTH + GAP)
     if (n > 10) n = 10
     let computedItemWidth = Math.floor(w / n)
-    const num = Math.max(Math.floor(width / computedItemWidth), 2)
+    const num = Math.max(Math.floor(listWidth / computedItemWidth), 2)
     return {
       num,
-      width: (width - GAP) / num,
+      width: (listWidth - GAP) / num,
     }
   }, [width])
   // console.log(rowNum)
@@ -149,7 +151,7 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
         width == 0
           ? null
           : (
-              <FlatList
+              <PositionedList
                 key={String(rowInfo.num)}
                 ref={flatListRef}
                 style={styles.list}

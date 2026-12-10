@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { memo, useMemo, useEffect, useRef, useCallback } from 'react'
-import { View, FlatList, type FlatListProps, type NativeSyntheticEvent, type NativeScrollEvent, type LayoutChangeEvent } from 'react-native'
+import { View, type FlatList, type FlatListProps, type NativeSyntheticEvent, type NativeScrollEvent, type LayoutChangeEvent } from 'react-native'
 // import { useLayout } from '@/utils/hooks'
 import { type Line, useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { createStyle } from '@/utils/tools'
@@ -264,6 +265,9 @@ export default () => {
   }, [])
 
   const handlePlayLine = useCallback((time: number) => {
+    if (scrollTimoutRef.current) clearTimeout(scrollTimoutRef.current)
+    scrollTimoutRef.current = null
+    isPauseScrollRef.current = false
     playLineRef.current?.setVisible(false)
     global.app_event.setProgress(time)
   }, [])
@@ -281,7 +285,7 @@ export default () => {
 
   return (
     <>
-      <FlatList
+      <PositionedList
         data={lyricLines}
         renderItem={renderItem}
         keyExtractor={getkey}
@@ -290,6 +294,7 @@ export default () => {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={spaceComponent}
         ListFooterComponent={spaceComponent}
+        onPositionSeek={active => { if (active) handleScrollBeginDrag(); else onScrollEndDrag() }}
         onScrollBeginDrag={handleScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
         fadingEdgeLength={100}

@@ -1,8 +1,9 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, getRowInfo } from '@/utils/tools'
 import { useEffect, useMemo, useRef } from 'react'
-import { View, FlatList } from 'react-native'
+import { View } from 'react-native'
 
 import ListItem, { type PathItem } from './ListItem'
 import LoadingMask, { type LoadingMaskType } from '@/components/common/LoadingMask'
@@ -36,7 +37,7 @@ export default ({ list, loading, onSetPath, toParentDir }: {
   }, [loading])
 
   const ListComponent = useMemo(() => (
-    <FlatList
+    <PositionedList
       keyboardShouldPersistTaps={'always'}
       style={styles.list}
       data={list}

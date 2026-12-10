@@ -35,12 +35,13 @@ const lrcTools = {
     this.currentLineData.text = text
     for (const hook of this.playHooks) hook(line, text)
   },
-  onSetLyric(lines: Lines) {
-    this.currentLines = lines
+  onSetLyric(lines: Lines, offset: number, globalOffset: number) {
+    const syncOffset = offset + globalOffset
+    this.currentLines = syncOffset ? lines.map(line => ({ ...line, time: line.time - syncOffset })) : lines
     this.currentLineData.line = 0
     this.currentLineData.text = ''
     for (const hook of this.playHooks) hook(-1, '')
-    for (const hook of this.setLyricHooks) hook(lines)
+    for (const hook of this.setLyricHooks) hook(this.currentLines)
   },
   addPlayHook(hook: PlayHook) {
     this.playHooks.push(hook)

@@ -34,7 +34,7 @@ export default memo(({ item, onPress, rowInfo }: {
   // }, [item, index, showMenu])
 
   return (
-    <View style={{ ...styles.listItem, width: rowInfo.rowWidth }} onStartShouldSetResponder={() => true}>
+    <View style={{ ...styles.listItem, width: `${100 / (rowInfo.rowNum ?? 1)}%` }} onStartShouldSetResponder={() => true}>
       {
         item.disabled ? (
           <View style={{ ...styles.listItem, opacity: 0.3 }}>

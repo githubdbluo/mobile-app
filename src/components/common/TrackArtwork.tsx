@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from 'react'
 import { StyleSheet } from 'react-native'
 import Image from '@/components/common/Image'
 import { getPicUrl as getOnlinePic } from '@/core/music/online'
+import { getStoredLocalCover, observeLocalCover, resolveLocalCover } from '@/core/music/localCover'
 import { searchTrackCover } from '@/core/music/coverSearch'
 import { readPic } from '@/utils/localMediaMetadata'
 
@@ -40,16 +41,22 @@ export default memo(({ url, file, track, size = 52 }: {
     if (original != null && !failed) return
     let active = true
     const ignore = rejected?.key === key ? rejected.url : undefined
+    const display = (url?: string) => {
+      if (active && url && url !== ignore && url !== failedUrl) setFallback({ key, url })
+    }
+    const stopListening = track?.source === 'local' ? observeLocalCover(key, display) : undefined
+    if (stopListening) void getStoredLocalCover(key).then(display)
     const lookupKey = key + (ignore ? ':retry:' + ignore : '')
     let entry = covers.get(lookupKey)
     if (!entry || entry.retryAt <= Date.now()) {
       const pending = schedule(async() => {
+        if (track?.source === 'local') return resolveLocalCover(track, ignore ?? failedUrl)
         if (localPath && !ignore) {
           const embedded = await readPic(localPath).catch(() => '')
           if (embedded) return embedded
         }
         if (!track) return ''
-        if (track.source !== 'local' && !ignore) {
+        if (!ignore) {
           const online = await getOnlinePic({ musicInfo: track, isRefresh: failed, allowToggleSource: false }).catch(() => '')
           if (online && online !== failedUrl) return online
         }
@@ -61,8 +68,8 @@ export default memo(({ url, file, track, size = 52 }: {
       void pending.then(pic => { if (!pic) created.retryAt = Date.now() + 120_000 })
       entry = created
     }
-    void entry.pending.then(pic => { if (active) setFallback({ key, url: pic }) })
-    return () => { active = false }
+    void entry.pending.then(display)
+    return () => { active = false; stopListening?.() }
   }, [key, localPath, original, failed, failedUrl, rejected, track])
 
   return <Image url={original && !failed ? original : fallback?.key === key ? fallback.url : undefined}

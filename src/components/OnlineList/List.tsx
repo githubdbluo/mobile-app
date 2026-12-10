@@ -1,5 +1,6 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
+import { type FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem, { ITEM_HEIGHT } from './ListItem'
@@ -230,7 +231,7 @@ const List = forwardRef<ListType, ListProps>(({
   }, [onLoadMore, status])
 
   return (
-    <FlatList
+    <PositionedList
       ref={flatListRef}
       style={styles.list}
       data={currentList}

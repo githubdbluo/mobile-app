@@ -1,8 +1,9 @@
+import PositionedList from '@/components/common/PositionedList'
 import { useRef, useImperativeHandle, forwardRef, useState, useCallback, memo, useEffect } from 'react'
 import Text from '@/components/common/Text'
 import { createStyle, toast } from '@/utils/tools'
 import Dialog, { type DialogType } from '@/components/common/Dialog'
-import { FlatList, TouchableOpacity, View, type FlatListProps as _FlatListProps } from 'react-native'
+import { TouchableOpacity, View, type FlatListProps as _FlatListProps } from 'react-native'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
 import { type DuplicateMusicItem, filterDuplicateMusic } from './utils'
@@ -189,7 +190,7 @@ const List = ({ listId }: { listId: string }) => {
 
   return (
     list.length ? (
-      <FlatList
+      <PositionedList
         style={styles.list}
         maxToRenderPerBatch={4}
         windowSize={8}

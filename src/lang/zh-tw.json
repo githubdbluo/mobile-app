@@ -208,6 +208,8 @@
   "list_select_local_file_result_tip": "共發現 {total} 首歌曲，已全部添加！",
   "list_select_local_file_temp_add_tip": "共找到 {total} 個符合要求的檔案，已快速添加到目前清單，現在將進入檔案標籤讀取流程，請勿退出應用！",
   "list_select_range": "區間",
+  "list_jump_first": "跳至清單開頭",
+  "list_jump_last": "跳至清單末尾",
   "list_batch_actions": "批次操作",
   "list_select_single": "單選",
   "list_select_unall": "反選",
