@@ -1,7 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, Animated } from 'react-native'
 import Text from '@/components/common/Text'
-import { POSITION_RAIL_WIDTH } from '@/components/common/PositionedList'
 import { createStyle } from '@/utils/tools'
 import { type Lines } from 'lrc-file-parser'
 import { formatPlayTime2 } from '@/utils'
@@ -93,7 +92,7 @@ export default forwardRef<PlayLineType, PlayLineProps>(({ onPlayLine }, ref) => 
 })
 
 const styles = createStyle({
-  playLine: { position: 'absolute', left: 10, right: POSITION_RAIL_WIDTH + 10, zIndex: 2 },
+  playLine: { position: 'absolute', left: 10, right: 10, zIndex: 2 },
   target: {
     flex: 1,
     flexDirection: 'row',

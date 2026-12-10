@@ -249,6 +249,7 @@ const List = forwardRef<ListType, ListProps>(({
       // refreshing={refreshing}
       onEndReachedThreshold={0.5}
       onEndReached={handleLoadMore}
+      showEndJump={status === 'end'}
       progressViewOffset={progressViewOffset}
       ListHeaderComponent={ListHeaderComponent}
       refreshControl={refreshControl}

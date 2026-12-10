@@ -9,9 +9,9 @@ export const POSITION_RAIL_WIDTH = 28
 const THUMB_HEIGHT = 30
 const limit = (number: number, min: number, max: number) => Math.min(max, Math.max(min, number))
 
-type Props<T> = FlatListProps<T> & { onPositionSeek?: (active: boolean) => void }
+type Props<T> = FlatListProps<T> & { showEndJump?: boolean }
 
-function PositionedList<T>({ style, onLayout, onScroll, onContentSizeChange, onPositionSeek, ...props }: Props<T>, ref: ForwardedRef<FlatList<T>>) {
+function PositionedList<T>({ style, onLayout, onScroll, onContentSizeChange, showEndJump, ...props }: Props<T>, ref: ForwardedRef<FlatList<T>>) {
   const t = useI18n()
   const theme = useTheme()
   const list = useRef<FlatList<T> | null>(null)
@@ -48,18 +48,15 @@ function PositionedList<T>({ style, onLayout, onScroll, onContentSizeChange, onP
       onStartShouldSetPanResponder: () => canSeek,
       onMoveShouldSetPanResponder: () => canSeek,
       onPanResponderGrant: event => {
-        onPositionSeek?.(true)
         dragStart.current = event.nativeEvent.locationY
         seek(dragStart.current, true)
       },
       onPanResponderMove: (_event, gesture) => { seek(dragStart.current + gesture.dy) },
       onPanResponderRelease: (_event, gesture) => {
         seek(dragStart.current + gesture.dy, true)
-        onPositionSeek?.(false)
       },
-      onPanResponderTerminate: () => { onPositionSeek?.(false) },
     })
-  }, [canSeek, maxOffset, navigate, onPositionSeek, trackHeight])
+  }, [canSeek, maxOffset, navigate, trackHeight])
 
   const thumbHeight = Math.min(trackHeight, THUMB_HEIGHT)
   const thumbTop = maxOffset ? limit(offset / maxOffset, 0, 1) * (trackHeight - thumbHeight) : 0
@@ -88,16 +85,16 @@ function PositionedList<T>({ style, onLayout, onScroll, onContentSizeChange, onP
       />
       {showRail && <View style={styles.rail}>
         {canSeek && <>
-          <Button style={styles.arrow} accessibilityRole="button" accessibilityLabel={t('list_jump_first')} onPress={() => { onPositionSeek?.(true); navigate(0); onPositionSeek?.(false) }}>
+          <Button style={styles.arrow} accessibilityRole="button" accessibilityLabel={t('list_jump_first')} onPress={() => { navigate(0) }}>
             <Icon name="chevron-right" size={13} style={styles.up} color={tint} />
           </Button>
           <View style={styles.track} {...pan.panHandlers} onLayout={event => { setTrackHeight(event.nativeEvent.layout.height) }}>
             <View pointerEvents="none" style={[styles.rule, { backgroundColor: theme['c-border-background'] }]} />
             <View pointerEvents="none" style={[styles.thumb, { height: thumbHeight, top: thumbTop, backgroundColor: tint }]} />
           </View>
-          <Button style={styles.arrow} accessibilityRole="button" accessibilityLabel={t('list_jump_last')} onPress={() => { onPositionSeek?.(true); navigate(maxOffset); onPositionSeek?.(false) }}>
+          {(showEndJump ?? !props.onEndReached) && <Button style={styles.arrow} accessibilityRole="button" accessibilityLabel={t('list_jump_last')} onPress={() => { list.current?.scrollToEnd({ animated: false }) }}>
             <Icon name="chevron-right" size={13} style={styles.down} color={tint} />
-          </Button>
+          </Button>}
         </>}
       </View>}
     </View>

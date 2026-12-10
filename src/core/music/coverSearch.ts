@@ -1,3 +1,4 @@
+import { Image } from 'react-native'
 import musicSdk, { searchMusic } from '@/utils/musicSdk'
 import { toNewMusicInfo, toOldMusicInfo } from '@/utils'
 import { getLocalTrackLabel, normalizeTrackLabel } from '@/utils/localTrackLabel'
@@ -12,7 +13,7 @@ const matchingCovers = async(name: string, singer: string, lookupSinger: string,
   const title = titleKey(name)
   if (!title) return []
   const artists = artistKeys(singer)
-  const result = await searchMusic({ name, singer: lookupSinger, source: 'local', limit: 9 }) as SearchResult[]
+  const result = await searchMusic({ name, singer: lookupSinger, source: 'local', limit: 15 }) as SearchResult[]
   const targetTime = seconds(interval)
   return result.flatMap(source => source.list.map(item => toNewMusicInfo(item) as LX.Music.MusicInfoOnline))
     .filter(item => titleKey(item.name) === title)
@@ -24,14 +25,44 @@ const matchingCovers = async(name: string, singer: string, lookupSinger: string,
     .sort((a, b) => Number(b.sameArtist) - Number(a.sameArtist) || a.distance - b.distance)
 }
 
+const withCoverTimeout = async(task: Promise<string>) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      task.catch(() => ''),
+      new Promise<string>(resolve => { timer = setTimeout(() => { resolve('') }, 2600) }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+export const validateCover = async(url: string | null | undefined, rejected?: string) => {
+  if (!url || url === rejected || !/^https?:\/\//i.test(url)) return ''
+  return withCoverTimeout(new Promise<string>(resolve => {
+    Image.getSize(url, (width, height) => { resolve(width > 0 && height > 0 ? url : '') }, () => { resolve('') })
+  }))
+}
+
 const resolveCover = async(tracks: LX.Music.MusicInfoOnline[], rejected?: string) => {
-  const direct = tracks.map(track => track.meta.picUrl).find(url => url && url !== rejected)
-  if (direct) return direct
-  for (const track of tracks.slice(0, 4)) {
-    try {
-      const url = await musicSdk[track.source].getPic(toOldMusicInfo(track)) as string
-      if (url && url !== rejected) return url
-    } catch {}
+  const bySource = new Map<LX.OnlineSource, LX.Music.MusicInfoOnline[]>()
+  for (const track of tracks) {
+    const group = bySource.get(track.source) ?? []
+    if (group.length === 2 || group.some(item => item.id === track.id)) continue
+    group.push(track)
+    bySource.set(track.source, group)
+  }
+  const groups = [...bySource.values()]
+  for (let index = 0; index < 2; index++) {
+    const candidates = groups.map(group => group[index]).filter(Boolean)
+    const covers = await Promise.all(candidates.map(async track => {
+      const direct = await validateCover(track.meta.picUrl, rejected)
+      if (direct) return direct
+      const url = await withCoverTimeout(Promise.resolve().then(async() => musicSdk[track.source].getPic(toOldMusicInfo(track)) as Promise<string>))
+      return url === track.meta.picUrl ? '' : validateCover(url, rejected)
+    }))
+    const cover = covers.find(Boolean)
+    if (cover) return cover
   }
   return ''
 }

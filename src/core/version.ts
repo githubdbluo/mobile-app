@@ -71,14 +71,13 @@ export const checkUpdate = async() => {
   // }
   if (versionInfo.newVersion.version == '0.0.0') {
     versionInfo.isUnknown = true
+    versionInfo.isLatest = false
     versionInfo.status = 'error'
   } else {
     versionInfo.status = 'idle'
     versionInfo.isUnknown = false
     // 用真实构建版本（process.versions.app，含 b 序号）比较，避免 1.9.1 恒小于 1.9.1-bN 导致永远提示更新
-    if (compareVerWithBuild(process.versions.app, versionInfo.newVersion.version) != -1) {
-      versionInfo.isLatest = true
-    }
+    versionInfo.isLatest = compareVerWithBuild(process.versions.app, versionInfo.newVersion.version) != -1
   }
 
   versionActions.setVersionInfo(versionInfo)

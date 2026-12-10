@@ -1,6 +1,6 @@
 {
-  "name": "mobile-app",
-  "version": "1.9.4",
+  "name": "lx-music-mobile",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "react-native run-android --active-arch-only",
@@ -29,7 +29,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/luanmuc/mobile-app.git"
+    "url": "git+https://github.com/githubdbluo/lx-music-mobile.git"
   },
   "keywords": [
     "music-player",
@@ -41,9 +41,9 @@
   },
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/luanmuc/mobile-app/issues"
+    "url": "https://github.com/githubdbluo/lx-music-mobile/issues"
   },
-  "homepage": "https://github.com/luanmuc/mobile-app#readme",
+  "homepage": "https://github.com/githubdbluo/lx-music-mobile#readme",
   "dependencies": {
     "@craftzdog/react-native-buffer": "^6.1.2",
     "@noble/ed25519": "^2.3.0",

@@ -170,6 +170,7 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
                 // refreshing={refreshing}
                 onEndReachedThreshold={0.6}
                 onEndReached={handleLoadMore}
+                showEndJump={status === 'end'}
                 refreshControl={refreshControl}
                 ListFooterComponent={footerComponent}
               />

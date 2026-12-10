@@ -1,7 +1,7 @@
 import { Image } from 'react-native'
 import { getData, saveData } from '@/plugins/storage'
 import { readPic } from '@/utils/localMediaMetadata'
-import { searchTrackCover } from './coverSearch'
+import { searchTrackCover, validateCover } from './coverSearch'
 import { getOnlineOtherSourcePicByLocal } from './utils'
 
 const KEY = 'local_track_cover_v1'
@@ -67,7 +67,7 @@ export const resolveLocalCover = async(track: LX.Music.MusicInfoLocal, rejected?
       let timer: ReturnType<typeof setTimeout> | undefined
       const alternate = await Promise.race([custom, new Promise<string>(resolve => { timer = setTimeout(() => { resolve('') }, 1600) })])
       if (timer) clearTimeout(timer)
-      const url = alternate && alternate !== rejected ? alternate : await searchTrackCover(track, rejected)
+      const url = await validateCover(alternate, rejected) || await searchTrackCover(track, rejected)
       if (url) await remember(id, url)
       return url
     })().then(url => {
