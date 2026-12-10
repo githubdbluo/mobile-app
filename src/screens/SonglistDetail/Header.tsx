@@ -1,11 +1,7 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useState } from 'react'
 import { View } from 'react-native'
 import { BorderWidths } from '@/theme'
-import ButtonBar from './ActionBar'
-import { Icon } from '@/components/common/Icon'
-import Button from '@/components/common/Button'
-import { useI18n } from '@/lang'
-import { pop, useNavigationComponentDidAppear } from '@/navigation'
+import { useNavigationComponentDidAppear } from '@/navigation'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
@@ -14,7 +10,6 @@ import { createStyle } from '@/utils/tools'
 import Image from '@/components/common/Image'
 import { useListInfo } from './state'
 import { useAnimateOnecNumber } from '@/utils/hooks/useAnimateNumber'
-import { useStatusbarHeight } from '@/store/common/hook'
 
 const IMAGE_WIDTH = scaleSizeW(70)
 
@@ -77,8 +72,6 @@ export interface DetailInfo {
 }
 
 export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { componentId: string }, ref) => {
-  const t = useI18n()
-  const statusBarHeight = useStatusbarHeight()
   const theme = useTheme()
   const info = useListInfo()
   const [detailInfo, setDetailInfo] = useState<DetailInfo>({ name: '', desc: '', playCount: '', imgUrl: info.img })
@@ -90,13 +83,7 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
   }), [])
 
   return (
-    <View style={{ ...styles.container, paddingTop: statusBarHeight, borderBottomColor: theme['c-border-background'] }}>
-      <View style={styles.toolbar}>
-        <Button style={styles.back} accessibilityLabel={t('back')} onPress={() => { void pop(componentId) }}>
-          <Icon name="chevron-left" size={18} color={theme['c-font']} />
-        </Button>
-        <View style={styles.actions}><ButtonBar /></View>
-      </View>
+    <View style={{ ...styles.container, borderBottomColor: theme['c-border-background'] }}>
       <View style={{ flexDirection: 'row', flexGrow: 0, flexShrink: 0, padding: 10 }}>
         <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
         <View style={{ flexDirection: 'column', flexGrow: 1, flexShrink: 1, paddingLeft: 5 }} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
@@ -117,9 +104,6 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
 })
 
 const styles = createStyle({
-  toolbar: { flexDirection: 'row', alignItems: 'center' },
-  back: { paddingHorizontal: 14, paddingVertical: 10 },
-  actions: { flex: 1 },
   container: {
     flexDirection: 'column',
     flexWrap: 'nowrap',

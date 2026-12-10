@@ -8,7 +8,8 @@ import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import { setSpText } from '@/utils/pixelRatio'
 import { useWindowSize } from '@/utils/hooks'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
-import Header from './components/Header'
+import Header, { HEADER_HEIGHT } from './components/Header'
+import { useStatusbarHeight } from '@/store/common/hook'
 import Player from './Player'
 import Lyric from './Lyric'
 import KaraokeLine from './KaraokeLine'
@@ -49,25 +50,13 @@ const LyricPreview = ({ onPress }: { onPress: () => void }) => {
               const index = first + offset
               const text = lines[index]?.text ?? ' '
               const current = index === active
-              const outgoing = moving && index === visibleLine
               return (
                 <View key={index + ':' + text} style={{ height: rowHeight }}>
-                  <Animated.View style={[styles.lineLayer, {
-                    opacity: current ? (moving ? motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 0) : outgoing ? motion : 1,
-                  }]}>
-                    <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{text}</Text>
+                  <Animated.View style={[styles.lineLayer, { opacity: current && moving ? motion.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) : 1 }]}>
+                    {current
+                      ? <KaraokeLine text={text} start={lines[index]?.time ?? 0} end={lines[index + 1]?.time ?? (lines[index]?.time ?? 0) + 3500} />
+                      : <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{text}</Text>}
                   </Animated.View>
-                  {outgoing && (
-                    <Animated.View style={[styles.lineLayer, { opacity: motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
-                      <Text numberOfLines={1} size={22} style={styles.previewLine} color="#A9F2C8">{text}</Text>
-                    </Animated.View>
-                  )}
-                  {current && (
-                    <Animated.View style={[styles.lineLayer, { opacity: moving ? motion : 1 }]}>
-                      <KaraokeLine text={text} start={lines[index]?.time ?? 0}
-                        end={lines[index + 1]?.time ?? (lines[index]?.time ?? 0) + 3500} />
-                    </Animated.View>
-                  )}
                 </View>
               )
             })}
@@ -84,6 +73,7 @@ export default memo(() => {
   const music = usePlayerMusicInfo()
   const { width, height } = useWindowSize()
   const t = useI18n()
+  const headerHeight = useStatusbarHeight() + HEADER_HEIGHT
   const coverHeight = Math.min(height * 0.60, width * 1.30)
   const toggle = () => {
     const next = !showLyricRef.current
@@ -124,7 +114,7 @@ export default memo(() => {
 
   return (
     <View style={styles.page}>
-      <CoverBackdrop uri={getCoverUri(music.pic)} coverHeight={coverHeight} expanded={expanded} />
+      <CoverBackdrop uri={getCoverUri(music.pic)} coverHeight={coverHeight} headerHeight={headerHeight} expanded={expanded} />
       <Header />
       <View style={styles.content}>
         {expanded ? (

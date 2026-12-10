@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import ActionBar from './ActionBar'
 import MusicList, { type MusicListType } from './MusicList'
 import PageContent from '@/components/PageContent'
 import StatusBar from '@/components/common/StatusBar'
@@ -33,6 +34,7 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
     <PageContent>
       <StatusBar />
       <ListInfoContext.Provider value={info}>
+        <ActionBar componentId={componentId} />
         <MusicList ref={musicListRef} componentId={componentId} />
       </ListInfoContext.Provider>
       <PlayerBar />

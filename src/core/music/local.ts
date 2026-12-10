@@ -1,4 +1,5 @@
 
+import { searchTrackCover } from './coverSearch'
 import { Buffer } from 'buffer'
 import { saveLyric, saveMusicUrl } from '@/utils/data'
 import { updateListMusics } from '@/core/list'
@@ -10,7 +11,6 @@ import {
   getOnlineOtherSourceMusicUrl,
   getOnlineOtherSourceMusicUrlByLocal,
   getOnlineOtherSourcePicByLocal,
-  getOnlineOtherSourcePicUrl,
   getOtherSource,
 } from './utils'
 import { getLocalFilePath } from '@/utils/music'
@@ -128,16 +128,12 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onTo
   } catch {}
 
   onToggleSource()
-  return getOtherSourceByLocal(musicInfo, async(otherSource) => {
-    return getOnlineOtherSourcePicUrl({ musicInfos: [...otherSource], onToggleSource, isRefresh }).then(({ url, musicInfo: targetMusicInfo, isFromCache }) => {
-      if (listId) {
-        musicInfo.meta.picUrl = url
-        void updateListMusics([{ id: listId, musicInfo }])
-      }
-
-      return url
-    })
-  })
+  const url = await searchTrackCover(musicInfo)
+  if (url && listId) {
+    musicInfo.meta.picUrl = url
+    void updateListMusics([{ id: listId, musicInfo }])
+  }
+  return url
 }
 
 export const parseLyric = (lrc: string): LX.Music.LyricInfo => {

@@ -1,3 +1,4 @@
+import { getLocalTrackLabel } from '@/utils/localTrackLabel'
 import TrackArtwork from '@/components/common/TrackArtwork'
 import { memo, useRef } from 'react'
 import { View, TouchableOpacity } from 'react-native'
@@ -42,7 +43,8 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
   }
   const active = activeIndex == index
 
-  const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
+  const label = item.source === 'local' ? getLocalTrackLabel(item.name, item.singer) : item
+  const singer = `${label.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
 
   return (
     <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: ITEM_HEIGHT, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)', opacity: isSupported ? 1 : 0.5 }}>
@@ -55,7 +57,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
         <TrackArtwork track={item} size={34} />
         <View style={[styles.itemInfo, { paddingLeft: 8 }]}>
           {/* <View style={styles.listItemTitle}> */}
-          <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
+          <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>{label.name}</Text>
           {/* </View> */}
           <View style={styles.listItemSingle}>
             <Badge>{item.source.toUpperCase()}</Badge>

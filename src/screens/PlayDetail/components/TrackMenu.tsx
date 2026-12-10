@@ -1,6 +1,10 @@
 import { useRef } from 'react'
 import { StyleSheet } from 'react-native'
 import Button, { type BtnType } from '@/components/common/Button'
+import DesktopLyricEnable, { type DesktopLyricEnableType } from '@/components/DesktopLyricEnable'
+import { toggleDesktopLyricLock } from '@/core/desktopLyric'
+import { updateSetting } from '@/core/common'
+import { useSettingValue } from '@/store/setting/hook'
 import { Icon } from '@/components/common/Icon'
 import Menu, { type MenuType } from '@/components/common/Menu'
 import QualitySelect, { type QualitySelectType } from '@/components/OnlineList/QualitySelect'
@@ -19,6 +23,9 @@ export default () => {
   const anchor = useRef<BtnType>(null)
   const menu = useRef<MenuType>(null)
   const quality = useRef<QualitySelectType>(null)
+  const lyrics = useRef<DesktopLyricEnableType>(null)
+  const lyricEnabled = useSettingValue('desktopLyric.enable')
+  const lyricLocked = useSettingValue('desktopLyric.isLock')
   const playlist = useRef<PlayListModalType>(null)
   const { musicInfo: item } = usePlayMusicInfo()
   const music = item && ('progress' in item ? item.metadata.musicInfo : item)
@@ -28,6 +35,8 @@ export default () => {
     { action: 'share', label: t('dl_share_title'), disabled: !music },
     { action: 'detail', label: t('music_source_detail'), disabled: !online },
     { action: 'queue', label: t('player_queue_label') },
+    { action: 'lyrics', label: t(lyricEnabled ? 'player_hide_desktop_lyrics' : 'player_show_desktop_lyrics') },
+    ...(lyricEnabled ? [{ action: 'lyricLock', label: t(lyricLocked ? 'player_unlock_desktop_lyrics' : 'setting_lyric_desktop_lock') }] : []),
   ] as const
 
   const show = () => {
@@ -44,6 +53,11 @@ export default () => {
       <Menu ref={menu} menus={menus} onPress={({ action }) => {
         requestAnimationFrame(() => {
           if (action === 'queue') playlist.current?.setVisible(true)
+          if (action === 'lyrics') lyrics.current?.setEnabled(!lyricEnabled)
+          if (action === 'lyricLock') {
+            const isLock = !lyricLocked
+            void toggleDesktopLyricLock(isLock).then(() => { updateSetting({ 'desktopLyric.isLock': isLock }) }).catch(() => {})
+          }
           if (action === 'share' && music?.source === 'local') {
             shareMusic(settingState.setting['common.shareType'], settingState.setting['download.fileName'], music)
           }
@@ -55,6 +69,7 @@ export default () => {
       }} />
       <QualitySelect ref={quality} onConfirm={(song, bitrate) => { void startDownload(song, bitrate) }} />
       <PlayListModal ref={playlist} />
+      <DesktopLyricEnable ref={lyrics} />
     </>
   )
 }

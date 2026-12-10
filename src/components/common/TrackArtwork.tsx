@@ -2,10 +2,10 @@ import { memo, useEffect, useState } from 'react'
 import { StyleSheet } from 'react-native'
 import Image from '@/components/common/Image'
 import { getPicUrl as getOnlinePic } from '@/core/music/online'
-import { getPicUrl as getLocalPic } from '@/core/music/local'
+import { searchTrackCover } from '@/core/music/coverSearch'
 import { readPic } from '@/utils/localMediaMetadata'
 
-const covers = new Map<string, Promise<string>>()
+const covers = new Map<string, { pending: Promise<string>, retryAt: number }>()
 let running = 0
 const waiting: Array<() => void> = []
 
@@ -32,35 +32,43 @@ export default memo(({ url, file, track, size = 52 }: {
   const original = input === '' ? undefined : input
   const [failedUrl, setFailedUrl] = useState<string>()
   const failed = !!original && original === failedUrl
+  const [rejected, setRejected] = useState<{ key: string, url: string }>()
   const localPath = file ?? (track?.source === 'local' ? track.meta.filePath : undefined)
   const key = localPath ?? track?.id ?? ''
   useEffect(() => {
     if (!key) return
     if (original != null && !failed) return
     let active = true
-    let load = covers.get(key)
-    if (!load) {
-      load = schedule(async() => {
-        if (localPath) {
+    const ignore = rejected?.key === key ? rejected.url : undefined
+    const lookupKey = key + (ignore ? ':retry:' + ignore : '')
+    let entry = covers.get(lookupKey)
+    if (!entry || entry.retryAt <= Date.now()) {
+      const pending = schedule(async() => {
+        if (localPath && !ignore) {
           const embedded = await readPic(localPath).catch(() => '')
           if (embedded) return embedded
         }
         if (!track) return ''
-        if (track.source === 'local') {
-          return track.singer ? getLocalPic({ musicInfo: track, isRefresh: false, skipFilePic: true }) : ''
+        if (track.source !== 'local' && !ignore) {
+          const online = await getOnlinePic({ musicInfo: track, isRefresh: failed, allowToggleSource: false }).catch(() => '')
+          if (online && online !== failedUrl) return online
         }
-        return getOnlinePic({ musicInfo: track, isRefresh: failed, allowToggleSource: false })
+        return searchTrackCover(track, ignore ?? failedUrl)
       })
+      const created = { pending, retryAt: Infinity }
       if (covers.size >= 240) covers.delete(covers.keys().next().value!)
-      covers.set(key, load)
+      covers.set(lookupKey, created)
+      void pending.then(pic => { if (!pic) created.retryAt = Date.now() + 120_000 })
+      entry = created
     }
-    void load.then(pic => { if (active) setFallback({ key, url: pic }) })
+    void entry.pending.then(pic => { if (active) setFallback({ key, url: pic }) })
     return () => { active = false }
-  }, [key, localPath, original, failed, track])
+  }, [key, localPath, original, failed, failedUrl, rejected, track])
 
   return <Image url={original && !failed ? original : fallback?.key === key ? fallback.url : undefined}
     style={[styles.cover, { width: size, height: size }]} onError={value => {
       if (value === original) setFailedUrl(original)
+      else if (typeof value === 'string' && rejected?.key !== key) setRejected({ key, url: value })
     }} />
 })
 

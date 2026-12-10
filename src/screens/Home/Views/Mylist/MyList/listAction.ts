@@ -1,3 +1,4 @@
+import { getLocalTrackLabel } from '@/utils/localTrackLabel'
 import { addListMusics, createList, getListMusics, removeUserList, setFetchingListStatus, updateListMusics } from '@/core/list'
 import RNFS from 'react-native-fs'
 import listState from '@/store/list/state'
@@ -98,8 +99,7 @@ export const buildLocalMusicInfoByFilePath = (file: FileType): LX.Music.MusicInf
   const index = file.name.lastIndexOf('.')
   return {
     id: file.path,
-    name: index > 0 ? file.name.substring(0, index) : file.name,
-    singer: '',
+    ...getLocalTrackLabel(index > 0 ? file.name.substring(0, index) : file.name),
     source: 'local',
     interval: null,
     meta: {
@@ -114,8 +114,7 @@ export const buildLocalMusicInfoByFilePath = (file: FileType): LX.Music.MusicInf
 export const buildLocalMusicInfo = (filePath: string, metadata: MusicMetadataFull): LX.Music.MusicInfoLocal => {
   return {
     id: filePath,
-    name: metadata.name,
-    singer: metadata.singer,
+    ...getLocalTrackLabel(metadata.name, metadata.singer),
     source: 'local',
     interval: formatPlayTime2(metadata.interval),
     meta: {

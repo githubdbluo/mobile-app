@@ -39,9 +39,10 @@ export const getCoverUri = (url?: string | number | null) => {
   return url?.startsWith('/') ? 'file://' + url : url ?? undefined
 }
 
-export default ({ uri, coverHeight, expanded }: { uri?: string, coverHeight: number, expanded: boolean }) => {
+export default ({ uri, coverHeight, headerHeight, expanded }: { uri?: string, coverHeight: number, headerHeight: number, expanded: boolean }) => {
   const [top, bottom] = useCoverColors(uri)
   const start = shade(top, 0.56)
+  const headerBottom = shade(top, 0.72)
   const seam = shade(bottom, 0.52)
   const lower = shade(bottom, 0.28)
   const fullGradient = expanded || !uri
@@ -52,18 +53,22 @@ export default ({ uri, coverHeight, expanded }: { uri?: string, coverHeight: num
       {Gradient && <Gradient colors={fullGradient ? [start, seam, lower] : [seam, lower]}
         style={[StyleSheet.absoluteFill, fullGradient ? null : { top: coverHeight }]} />}
       {!expanded && !!uri &&
-        <View style={{ height: coverHeight, backgroundColor: start }}>
+        <View style={{ top: headerHeight, height: Math.max(0, coverHeight - headerHeight), backgroundColor: start }}>
           <Image style={StyleSheet.absoluteFill} source={{ uri, headers: defaultHeaders }} resizeMode="cover" />
           {Gradient && <>
-            <Gradient colors={['#AA121920', '#00121920']} style={styles.top} />
+            <Gradient colors={[headerBottom, '#00' + headerBottom.slice(1)]} style={styles.top} />
             <Gradient colors={[clearSeam, '#66' + seam.slice(1), seam]} style={styles.bottom} />
           </>}
         </View>}
+      <View style={[styles.header, { height: headerHeight, backgroundColor: start }]}>
+        {Gradient && <Gradient colors={[start, fullGradient ? shade(top, 0.55) : headerBottom]} style={StyleSheet.absoluteFill} />}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  top: { position: 'absolute', top: 0, left: 0, right: 0, height: '36%' },
+  header: { position: 'absolute', top: 0, left: 0, right: 0 },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, height: '23%' },
   bottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '48%' },
 })

@@ -70,7 +70,7 @@ const useScan = () => {
           const metadata = await readMetadata(file.path).catch(() => null)
           const fallback = buildLocalMusicInfoByFilePath(file)
           if (!metadata) return fallback
-          const track = buildLocalMusicInfo(file.path, { ...metadata, name: metadata.name || fallback.name })
+          const track = buildLocalMusicInfo(file.path, { ...metadata, name: metadata.name || fallback.name, singer: metadata.singer || (metadata.name ? '' : fallback.singer) })
           cache.set(file.path, { modified: file.lastModified, track })
           return track
         }))
