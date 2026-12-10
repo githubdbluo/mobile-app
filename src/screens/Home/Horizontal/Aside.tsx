@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { useI18n } from '@/lang'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { useTheme } from '@/store/theme/hook'
@@ -7,7 +8,7 @@ import { createStyle, exitApp as backHome } from '@/utils/tools'
 import { NAV_MENUS } from '@/config/constant'
 import type { InitState } from '@/store/common/state'
 // import commonState from '@/store/common/state'
-import { setNavActiveId } from '@/core/common'
+import { exitApp, setNavActiveId } from '@/core/common'
 import { BorderWidths } from '@/theme'
 import { useSettingValue } from '@/store/setting/hook'
 
@@ -76,14 +77,14 @@ const Header = () => {
   )
 }
 
-type IdType = InitState['navActiveId'] | 'back_home'
+type IdType = InitState['navActiveId'] | 'back_home' | 'nav_exit'
 
 const MenuItem = ({ id, icon, onPress }: {
   id: IdType
   icon: string
   onPress: (id: IdType) => void
 }) => {
-  // const t = useI18n()
+  const t = useI18n()
   const activeId = useNavActiveId()
   const theme = useTheme()
 
@@ -94,7 +95,7 @@ const MenuItem = ({ id, icon, onPress }: {
         </View>
         {/* <Text style={styles.text} size={14} color={theme['c-primary-font']}>{t(id)}</Text> */}
       </View>
-    : <TouchableOpacity style={styles.menuItem} onPress={() => { onPress(id) }}>
+    : <TouchableOpacity style={styles.menuItem} accessibilityLabel={t(id)} onPress={() => { onPress(id) }}>
         <View style={styles.iconContent}>
           <Icon name={icon} size={20} color={theme['c-font-label']} />
         </View>
@@ -109,6 +110,9 @@ export default memo(() => {
 
   const handlePress = (id: IdType) => {
     switch (id) {
+      case 'nav_exit':
+        exitApp('Navigation exit')
+        return
       case 'back_home':
         backHome()
         return
@@ -132,6 +136,7 @@ export default memo(() => {
       {
         showBackBtn ? <MenuItem id="back_home" icon="home" onPress={handlePress} /> : null
       }
+      <MenuItem id="nav_exit" icon="exit2" onPress={handlePress} />
     </View>
   )
 })

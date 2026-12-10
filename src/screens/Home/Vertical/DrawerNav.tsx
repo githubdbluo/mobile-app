@@ -9,7 +9,7 @@ import { NAV_MENUS } from '@/config/constant'
 import type { InitState } from '@/store/common/state'
 // import { navigations } from '@/navigation'
 // import commonState from '@/store/common/state'
-import { setNavActiveId } from '@/core/common'
+import { exitApp, setNavActiveId } from '@/core/common'
 import Text from '@/components/common/Text'
 import { useSettingValue } from '@/store/setting/hook'
 import { getPlayCount } from '@/core/player/playCount'
@@ -95,7 +95,7 @@ const Header = () => {
   )
 }
 
-type IdType = InitState['navActiveId'] | 'back_home'
+type IdType = InitState['navActiveId'] | 'back_home' | 'nav_exit'
 
 const MenuItem = ({ id, icon, onPress }: {
   id: IdType
@@ -129,6 +129,9 @@ export default memo(() => {
 
   const handlePress = (id: IdType) => {
     switch (id) {
+      case 'nav_exit':
+        exitApp('Navigation exit')
+        return
       case 'back_home':
         backHome()
         return
@@ -154,6 +157,7 @@ export default memo(() => {
       {
         showBackBtn ? <MenuItem id="back_home" icon="home" onPress={handlePress} /> : null
       }
+      <MenuItem id="nav_exit" icon="exit2" onPress={handlePress} />
     </View>
   )
 })
