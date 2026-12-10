@@ -8,7 +8,6 @@ import { useDownloadList } from '@/store/download/hook'
 import {
   clearCompleted,
   moveTask,
-  openDownloadedFile,
   pauseAllDownload,
   pauseDownload,
   playDownload,
@@ -16,10 +15,11 @@ import {
   resumeAllDownload,
   resumeDownload,
   retryDownload,
-  shareDownloadedFile,
 } from '@/core/downloadManager'
-import { QUALITY_NAMES } from '@/components/OnlineList/QualitySelect'
+import { getPlayQualityLabel } from '@/core/music/utils'
 import { useI18n } from '@/lang'
+import DownloadedActions from './DownloadedActions'
+import TrackArtwork from '@/components/common/TrackArtwork'
 
 const formatSize = (bytes: number) => {
   if (!bytes || bytes <= 0) return ''
@@ -101,34 +101,24 @@ export default () => {
   const renderItem = ({ item }: ListRenderItemInfo<LX.Download.ListItem>) => {
     const statusInfo = getStatusInfo(item, t)
     const isCompleted = item.isComplate
-    const isActive = !isCompleted
+    const size = formatSize(item.total || item.downloaded)
+    const format = [getPlayQualityLabel(item.metadata.quality) || item.metadata.quality, size].filter(Boolean).join(' · ')
+    const singerColor = theme.isDark ? '#91BCF1' : '#275FAC'
+    const borderColor = theme.isDark ? '#46515A' : '#D6DEE5'
 
     return (
-      <View style={{ ...styles.item, backgroundColor: theme['c-content-background'] }}>
+      <View style={{ ...styles.item, backgroundColor: theme['c-content-background'], borderBottomColor: borderColor }}>
         <View style={styles.itemMain}>
+          <TrackArtwork url={item.metadata.musicInfo.meta.picUrl} file={isCompleted ? item.metadata.filePath : undefined} />
           <View style={styles.itemInfo}>
-            <Text numberOfLines={1} style={styles.itemName} size={14}>{item.metadata.musicInfo.name}</Text>
-            <Text numberOfLines={1} style={styles.itemSinger} size={12} color={theme['c-font-label']}>{item.metadata.musicInfo.singer || t('dl_unknown_singer')}</Text>
+            <Text numberOfLines={1} style={styles.itemName} size={16} color={theme.isDark ? '#F3F5F7' : '#16191D'}>{item.metadata.musicInfo.name}</Text>
+            <Text numberOfLines={1} size={13} color={singerColor}>{item.metadata.musicInfo.singer || t('dl_unknown_singer')}</Text>
+            <Text numberOfLines={1} size={11} color={theme['c-font-label']}>{format}</Text>
           </View>
           <View style={styles.itemActions}>
             {
               isCompleted
-                ? (
-                    <>
-                      <Button style={styles.itemBtn} onPress={() => { handlePlay(item) }}>
-                        <Text color={theme['c-primary-font']} size={12}>{t('dl_action_play')}</Text>
-                      </Button>
-                      <Button style={styles.itemBtn} onPress={() => { void shareDownloadedFile(item.id) }}>
-                        <Text color={theme['c-font-label']} size={12}>{t('dl_action_share')}</Text>
-                      </Button>
-                      <Button style={styles.itemBtn} onPress={() => { void openDownloadedFile(item.id) }}>
-                        <Text color={theme['c-font-label']} size={12}>{t('dl_action_open')}</Text>
-                      </Button>
-                      <Button style={styles.itemBtn} onPress={() => { void removeDownload(item.id) }}>
-                        <Text color={theme['c-font-label']} size={12}>{t('dl_action_delete')}</Text>
-                      </Button>
-                    </>
-                  )
+                ? <DownloadedActions id={item.id} onPlay={() => { handlePlay(item) }} />
                 : item.status === 'error'
                   ? (
                       <>
@@ -208,21 +198,11 @@ export default () => {
             : null
         }
 
-        {/* 已完成显示音质和文件名 */}
-        {
-          isCompleted
-            ? (
-                <>
-                  <Text numberOfLines={1} style={styles.filePathText} size={11} color={theme['c-font-label']}>{t('dl_quality', { quality: QUALITY_NAMES[item.metadata.quality] ? t(QUALITY_NAMES[item.metadata.quality] as Parameters<typeof t>[0]) : item.metadata.quality })}</Text>
-                  <Text numberOfLines={1} style={styles.filePathText} size={11} color={theme['c-font-label']}>{item.metadata.fileName}</Text>
-                </>
-              )
-            : null
-        }
+        {!isCompleted && <Text style={styles.progressText} size={11} color={theme['c-font-label']}>{statusInfo.text}</Text>}
 
         {/* 未完成任务显示排序按钮 */}
         {
-          isActive && !isCompleted
+          !isCompleted
             ? (
                 <View style={styles.sortArea}>
                   <TouchableOpacity onPress={() => { void moveTask(item.id, 'up') }} style={styles.sortBtn}>
@@ -301,8 +281,7 @@ const styles = createStyle({
     paddingBottom: 20,
   },
   item: {
-    borderRadius: 6,
-    marginBottom: 8,
+    borderBottomWidth: 1,
     paddingLeft: 12,
     paddingRight: 12,
     paddingTop: 10,
@@ -314,13 +293,10 @@ const styles = createStyle({
   },
   itemInfo: {
     flex: 1,
-    marginRight: 8,
+    marginHorizontal: 9,
   },
   itemName: {
-    marginBottom: 2,
-  },
-  itemSinger: {
-    marginBottom: 0,
+    fontWeight: '700',
   },
   itemActions: {
     flexDirection: 'row',
@@ -359,9 +335,6 @@ const styles = createStyle({
     textAlign: 'right',
   },
   progressText: {
-    marginTop: 4,
-  },
-  filePathText: {
     marginTop: 4,
   },
   sortArea: {

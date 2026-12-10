@@ -10,7 +10,7 @@ export {
   writeLyric,
 } from 'react-native-local-media-metadata'
 
-let cleared = false
+let clearCache: Promise<unknown> | undefined
 const picCachePath = temporaryDirectoryPath + '/local-media-metadata'
 
 export const scanAudioFiles = async(dirPath: string, recursive = false) => {
@@ -27,13 +27,9 @@ export const scanAudioFiles = async(dirPath: string, recursive = false) => {
   return [...audio.values()]
 }
 
-const clearPicCache = async() => {
-  await unlink(picCachePath)
-  cleared = true
-}
-
 export const readPic = async(dirPath: string): Promise<string> => {
-  if (!cleared) await clearPicCache()
+  clearCache ??= unlink(picCachePath).catch(() => {})
+  await clearCache
   return _readPic(dirPath, picCachePath)
 }
 

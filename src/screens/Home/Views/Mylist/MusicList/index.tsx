@@ -16,13 +16,15 @@ import MusicPositionModal, { type MusicPositionModalType } from './MusicPosition
 import MetadataEditModal, { type MetadataEditType, type MetadataEditProps } from '@/components/MetadataEditModal'
 import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
 import QualitySelect, { type QualitySelectType } from '@/components/OnlineList/QualitySelect'
-import { startBatchDownload, startDownload } from '@/core/downloadManager'
+import BatchDownloadNotice, { useBatchDownload } from '@/components/OnlineList/BatchDownloadNotice'
+import { startDownload } from '@/core/downloadManager'
 
 
 export default () => {
   // const t = useI18n()
   const activeListRef = useRef<ActiveListType>(null)
   const listMusicSearchRef = useRef<ListMusicSearchType>(null)
+  const batch = useBatchDownload()
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
   const listSearchBarRef = useRef<ListSearchBarType>(null)
@@ -119,7 +121,8 @@ export default () => {
   }, [])
   const downloadSelected = (selection: LX.Music.MusicInfo[]) => {
     const tracks = selection.filter((item): item is LX.Music.MusicInfoOnline => item.source != 'local')
-    if (tracks.length) void startBatchDownload(tracks)
+    void batch.download(tracks)
+    if (tracks.length) hancelExitSelect()
   }
   const handleDownload = (info: SelectInfo) => {
     if (info.selectedList.length) {
@@ -136,6 +139,7 @@ export default () => {
 
   return (
     <View style={styles.container}>
+      <BatchDownloadNotice result={batch.result} dismiss={batch.dismiss} />
       <View style={{ zIndex: 2 }}>
         <ActiveList ref={activeListRef} onShowSearchBar={handleShowSearch} onScrollToTop={hancelScrollToTop} />
         <MultipleModeBar

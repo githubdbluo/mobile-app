@@ -56,10 +56,10 @@ export const shareText = async(shareTitle: string, title: string, text: string):
 }
 
 export const shareFile = async(filePath: string, shareTitle: string, title: string): Promise<void> =>
-  UtilsModule.shareFile(filePath, 'com.luanmuc.lxmusic.provider', shareTitle, title)
+  UtilsModule.shareFile(filePath, shareTitle, title)
 
 export const openFileInFileManager = async(filePath: string): Promise<boolean> =>
-  UtilsModule.openFileInFileManager(filePath, 'com.luanmuc.lxmusic.provider')
+  UtilsModule.openFileInFileManager(filePath)
 
 export const getSystemLocales = async(): Promise<string> => {
   return UtilsModule.getSystemLocales()

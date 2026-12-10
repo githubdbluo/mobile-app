@@ -1,46 +1,47 @@
-import { memo, useState, useRef, useMemo, useEffect } from 'react'
-import { View, AppState } from 'react-native'
-
-import Header from './components/Header'
-// import Aside from './components/Aside'
-// import Main from './components/Main'
-import Player from './Player'
-import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
-import Pic from './Pic'
-import Lyric from './Lyric'
+import { memo, useEffect, useRef, useState } from 'react'
+import { AppState, Pressable, StyleSheet, View } from 'react-native'
+import Text from '@/components/common/Text'
+import { useI18n } from '@/lang'
+import { useLrcPlay, useLrcSet } from '@/plugins/lyric'
+import { usePlayerMusicInfo } from '@/store/player/hook'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
+import { useWindowSize } from '@/utils/hooks'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
-import { createStyle } from '@/utils/tools'
-// import { useTheme } from '@/store/theme/hook'
+import Header from './components/Header'
+import Player from './Player'
+import Lyric from './Lyric'
+import CoverBackdrop, { getCoverUri } from './CoverBackdrop'
 
-const LyricPage = ({ activeIndex }: { activeIndex: number }) => {
-  const initedRef = useRef(false)
-  const lyric = useMemo(() => <Lyric />, [])
-  switch (activeIndex) {
-    // case 3:
-    case 1:
-      if (!initedRef.current) initedRef.current = true
-      return lyric
-    default:
-      return initedRef.current ? lyric : null
-  }
-  // return activeIndex == 0 || activeIndex == 1 ? setting : null
+const LyricPreview = ({ onPress }: { onPress: () => void }) => {
+  const lines = useLrcSet()
+  const { line } = useLrcPlay()
+  const t = useI18n()
+  return (
+    <Pressable style={styles.preview} accessibilityRole="button" accessibilityLabel={t('player_expand_lyrics')} onPress={onPress}>
+      {lines.length ? [-1, 0, 1, 2].map(offset => (
+        <Text key={offset} numberOfLines={1} size={offset === 0 ? 22 : 14}
+          style={[styles.previewLine, offset === 0 && styles.current]}
+          color={offset === 0 ? '#C4F8DC' : '#D2DBDA'}>
+          {lines[Math.max(0, line) + offset]?.text ?? ' '}
+        </Text>
+      )) : <Text style={styles.previewLine} color="#D2DBDA">{t('player_no_lyrics')}</Text>}
+    </Pressable>
+  )
 }
 
-// global.iskeep = false
-export default memo(({ componentId }: { componentId: string }) => {
-  // const theme = useTheme()
-  const [pageIndex, setPageIndex] = useState(0)
+export default memo(() => {
+  const [expanded, setExpanded] = useState(false)
   const showLyricRef = useRef(false)
-
-  const onPageSelected = ({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
-    setPageIndex(nativeEvent.position)
-    showLyricRef.current = nativeEvent.position == 1
-    if (showLyricRef.current) {
-      screenkeepAwake()
-    } else {
-      screenUnkeepAwake()
-    }
+  const music = usePlayerMusicInfo()
+  const { width, height } = useWindowSize()
+  const t = useI18n()
+  const coverHeight = Math.min(height * 0.60, width * 1.30)
+  const toggle = () => {
+    const next = !showLyricRef.current
+    showLyricRef.current = next
+    setExpanded(next)
+    if (next && !commonState.componentIds.comment) screenkeepAwake()
+    else screenUnkeepAwake()
   }
 
   useEffect(() => {
@@ -70,55 +71,32 @@ export default memo(({ componentId }: { componentId: string }) => {
       appstateListener.remove()
       screenUnkeepAwake()
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
-    <>
+    <View style={styles.page}>
+      <CoverBackdrop uri={getCoverUri(music.pic)} coverHeight={coverHeight} expanded={expanded} />
       <Header />
-      <View style={styles.container}>
-        <PagerView
-          onPageSelected={onPageSelected}
-          // onPageScrollStateChanged={onPageScrollStateChanged}
-          style={styles.pagerView}
-        >
-          <View collapsable={false}>
-            <Pic componentId={componentId} />
-          </View>
-          <View collapsable={false}>
-            <LyricPage activeIndex={pageIndex} />
-          </View>
-        </PagerView>
-        {/* <View style={styles.pageIndicator} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_pageIndicator}>
-          <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 0 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>
-          <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 1 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>
-        </View> */}
-        <Player />
+      <View style={styles.content}>
+        {expanded ? (
+          <>
+            <Lyric onToggle={toggle} />
+            <Pressable accessibilityRole="button" onPress={toggle} style={styles.collapse}>
+              <Text color="#D2DBDA" size={12}>{t('player_close_lyrics')}</Text>
+            </Pressable>
+          </>
+        ) : <LyricPreview onPress={toggle} />}
       </View>
-    </>
+      <Player />
+    </View>
   )
 })
 
-const styles = createStyle({
-  container: {
-    flex: 1,
-    flexDirection: 'column',
-  },
-  pagerView: {
-    flex: 1,
-  },
-  // pageIndicator: {
-  //   flex: 0,
-  //   flexDirection: 'row',
-  //   justifyContent: 'center',
-  //   paddingTop: 10,
-  //   // backgroundColor: 'rgba(0,0,0,0.1)',
-  // },
-  // pageIndicatorItem: {
-  //   height: 3,
-  //   width: '5%',
-  //   marginLeft: 2,
-  //   marginRight: 2,
-  //   borderRadius: 2,
-  // },
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#18242B' },
+  content: { flex: 1, justifyContent: 'flex-end' },
+  preview: { paddingHorizontal: 18, paddingVertical: 9, gap: 3, minHeight: 102, justifyContent: 'center' },
+  previewLine: { textAlign: 'center' },
+  current: { fontWeight: '700' },
+  collapse: { padding: 6, alignItems: 'center' },
 })

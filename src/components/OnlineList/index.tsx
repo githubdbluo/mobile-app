@@ -8,7 +8,8 @@ import ListMusicMultiAdd, { type MusicMultiAddModalType as ListAddMultiType } fr
 import ListMusicAdd, { type MusicAddModalType as ListMusicAddType } from '@/components/MusicAddModal'
 import MultipleModeBar, { type MultipleModeBarType, type SelectMode } from './MultipleModeBar'
 import { clearMusicUrl, handleDislikeMusic, handlePlay, handlePlayLater, handleShare, handleShowMusicSourceDetail } from './listAction'
-import { startDownload, startBatchDownload } from '@/core/downloadManager'
+import BatchDownloadNotice, { useBatchDownload } from './BatchDownloadNotice'
+import { startDownload } from '@/core/downloadManager'
 import { createStyle } from '@/utils/tools'
 
 export interface OnlineListProps {
@@ -34,6 +35,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   checkHomePagerIdle = false,
   rowType,
 }, ref) => {
+  const batch = useBatchDownload()
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
   const listMusicAddRef = useRef<ListMusicAddType>(null)
@@ -83,13 +85,13 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
 
   const handleDownloadSelected = () => {
     const selectedList = listRef.current?.getSelectedList()
-    if (!selectedList?.length) return
-    void startBatchDownload(selectedList)
-    hancelExitSelect()
+    void batch.download(selectedList ?? [])
+    if (selectedList?.length) hancelExitSelect()
   }
 
   return (
     <View style={styles.container}>
+      <BatchDownloadNotice result={batch.result} dismiss={batch.dismiss} />
       <View style={{ flex: 1 }}>
         <List
           ref={listRef}

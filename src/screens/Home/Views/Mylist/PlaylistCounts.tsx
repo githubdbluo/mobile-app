@@ -5,7 +5,6 @@ import { useI18n } from '@/lang'
 import { useDownloadList } from '@/store/download/hook'
 import { useTheme } from '@/store/theme/hook'
 import { existsFile } from '@/utils/fs'
-import { useNavActiveId } from '@/store/common/hook'
 import { localPathKey, useLocalLibrary } from '../LocalMusic/useLocalLibrary'
 
 const normalize = (text: string) => text.normalize('NFKC').toLocaleLowerCase().replace(/[\p{P}\s]+/gu, '')
@@ -44,8 +43,7 @@ const LocalIndex = createContext(indexLocal([]))
 const DownloadedIds = createContext<ReadonlySet<string>>(new Set())
 
 export const PlaylistCountsProvider = ({ children }: { children: ReactNode }) => {
-  const visible = useNavActiveId() === 'nav_love'
-  const library = useLocalLibrary(visible)
+  const library = useLocalLibrary()
   const local = useMemo(() => indexLocal(library.tracks), [library.tracks])
   const downloads = useDownloadList()
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set())

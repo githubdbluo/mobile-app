@@ -3,6 +3,7 @@ import { useHorizontalMode } from '@/utils/hooks'
 import PageContent from '@/components/PageContent'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
+import { LocalLibraryProvider } from './Views/LocalMusic/useLocalLibrary'
 import { HomeSearchProvider } from './HeaderSearch'
 import Vertical from './Vertical'
 import Horizontal from './Horizontal'
@@ -29,13 +30,15 @@ export default ({ componentId }: Props) => {
 
   return (
     <HomeSearchProvider>
-      <PageContent>
+      <LocalLibraryProvider>
+        <PageContent>
       {
         isHorizontalMode
           ? <Horizontal />
           : <Vertical />
       }
-      </PageContent>
+        </PageContent>
+      </LocalLibraryProvider>
     </HomeSearchProvider>
   )
 }

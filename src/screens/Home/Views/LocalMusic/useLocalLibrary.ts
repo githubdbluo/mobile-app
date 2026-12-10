@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useDownloadList } from '@/store/download/hook'
+import { createContext, createElement, useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSettingValue } from '@/store/setting/hook'
 import { downloadedMusicPath, existsFile, externalStorageDirectoryPath, privateDownloadedMusicPath, type FileType } from '@/utils/fs'
 import { readMetadata, scanAudioFiles } from '@/utils/localMediaMetadata'
@@ -27,11 +26,10 @@ const parseFolders = (value: string): string[] => {
   }
 }
 
-export const useLocalLibrary = (active: boolean) => {
+const useScan = () => {
   const configuredDownloadPath = useSettingValue('download.dir')
   const savedFolders = useSettingValue('localMusic.paths')
   const selectedFolders = useMemo(() => parseFolders(savedFolders), [savedFolders])
-  const completedCount = useDownloadList().filter(task => task.isComplate).length
   const [tracks, setTracks] = useState<LX.Music.MusicInfoLocal[]>([])
   const [failedPaths, setFailedPaths] = useState<string[]>([])
   const [scanning, setScanning] = useState(false)
@@ -88,9 +86,20 @@ export const useLocalLibrary = (active: boolean) => {
   }, [downloadFolders, selectedFolders])
 
   useEffect(() => {
-    if (active) void refresh()
+    void refresh()
     return invalidateScan
-  }, [active, invalidateScan, refresh, completedCount])
+  }, [invalidateScan, refresh])
 
   return { tracks, selectedFolders, downloadFolders, failedPaths, scanning, refresh }
+}
+
+const LocalLibrary = createContext<ReturnType<typeof useScan> | null>(null)
+
+export const LocalLibraryProvider = ({ children }: { children: ReactNode }) =>
+  createElement(LocalLibrary.Provider, { value: useScan() }, children)
+
+export const useLocalLibrary = (): ReturnType<typeof useScan> => {
+  const library = useContext(LocalLibrary)
+  if (!library) throw new Error('Missing local music library')
+  return library
 }

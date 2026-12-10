@@ -634,7 +634,7 @@ export const startBatchDownload = async(musicList: LX.Music.MusicInfoOnline[], q
   }
   save()
   void startNext()
-  if (added > 0) toast(global.i18n.t('dl_toast_added_count', { count: added }))
+  return { added, skipped: musicList.length - added }
 }
 
 /**

@@ -2,6 +2,8 @@ package cn.toside.music.mobile.utils;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.BroadcastReceiver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -370,71 +372,91 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void shareFile(String filePath, String fileProviderAuthority, String shareTitle, String title, Promise promise) {
-    File file = new File(filePath);
-    if (!file.exists()) {
-      Log.e("Utils", "shareFile: file does not exist '" + filePath + "'");
-      promise.reject("Utils", "shareFile: file does not exist '" + filePath + "'");
-      return;
-    }
-    Uri contentUri;
+  public void readCoverColors(String uri, String userAgent, Promise promise) {
     try {
-      contentUri = FileProvider.getUriForFile(getReactApplicationContext(), fileProviderAuthority, file);
-    } catch (Exception e) {
-      Log.e("Utils", "shareFile exception with authority name '" + fileProviderAuthority + "'", e);
-      promise.reject("Utils", e.getMessage());
-      return;
+      CoverColors.read(uri, userAgent, promise);
+    } catch (RuntimeException error) {
+      promise.reject("CoverColors", error);
     }
-    Activity activity = reactContext.getCurrentActivity();
-    if (activity == null) {
-      Log.e("Utils", "shareFile: no current activity");
-      promise.reject("Utils", "shareFile: no current activity");
-      return;
-    }
-    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-    shareIntent.setType("audio/*");
-    shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
-    shareIntent.putExtra(Intent.EXTRA_SUBJECT, title);
-    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  }
+
+  private Uri getAudioUri(File file) throws Exception {
+    String authority = reactContext.getPackageName() + ".provider";
     try {
-      activity.startActivity(Intent.createChooser(shareIntent, shareTitle));
-      promise.resolve(null);
-    } catch (Exception e) {
-      Log.e("Utils", "shareFile exception", e);
-      promise.reject("Utils", e.getMessage());
+      return FileProvider.getUriForFile(reactContext, authority, file);
+    } catch (IllegalArgumentException outsideProviderRoots) {
+      // A user-selected download folder can be outside the provider's fixed roots.
+      File directory = new File(reactContext.getCacheDir(), "shared-audio");
+      if (!directory.isDirectory() && !directory.mkdirs()) throw outsideProviderRoots;
+      File[] cached = directory.listFiles();
+      if (cached != null) {
+        long cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000;
+        for (File old : cached) {
+          if (old.lastModified() >= cutoff) continue;
+          File[] copies = old.listFiles();
+          if (copies != null) for (File copy : copies) copy.delete();
+          old.delete();
+        }
+      }
+      File copyDir = new File(directory, java.util.UUID.randomUUID().toString());
+      if (!copyDir.mkdir()) throw outsideProviderRoots;
+      File copy = new File(copyDir, file.getName());
+      try (InputStream input = new FileInputStream(file); OutputStream output = new FileOutputStream(copy)) {
+        byte[] buffer = new byte[64 * 1024];
+        int count;
+        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+      } catch (Exception e) {
+        copy.delete();
+        copyDir.delete();
+        throw e;
+      }
+      return FileProvider.getUriForFile(reactContext, authority, copy);
     }
   }
 
   @ReactMethod
-  public void openFileInFileManager(String filePath, String fileProviderAuthority, Promise promise) {
-    File file = new File(filePath);
-    if (!file.exists()) {
-      Log.e("Utils", "openFileInFileManager: file does not exist '" + filePath + "'");
-      promise.reject("Utils", "file does not exist");
-      return;
-    }
+  public void shareFile(String filePath, String shareTitle, String title, Promise promise) {
     try {
-      Uri contentUri = FileProvider.getUriForFile(getReactApplicationContext(), fileProviderAuthority, file);
       Activity activity = reactContext.getCurrentActivity();
-      if (activity == null) {
-        promise.reject("Utils", "no current activity");
-        return;
-      }
-      // 先按文件的具体 MIME 打开；没有应用能处理时降级为 */*，
-      // 这样系统文件管理器（小米/华为/MT 等）通常能接管并在其界面中定位到该文件
-      Intent intent = new Intent(Intent.ACTION_VIEW);
-      intent.setDataAndType(contentUri, getMimeType(filePath));
+      if (activity == null) throw new IllegalStateException("No current activity");
+      File file = new File(filePath);
+      if (!file.isFile()) throw new IllegalArgumentException("File does not exist");
+      Uri uri = getAudioUri(file);
+      Intent intent = new Intent(Intent.ACTION_SEND);
+      intent.setType("audio/*");
+      intent.putExtra(Intent.EXTRA_STREAM, uri);
+      intent.putExtra(Intent.EXTRA_SUBJECT, title);
+      intent.setClipData(ClipData.newRawUri(title, uri));
       intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      if (intent.resolveActivity(activity.getPackageManager()) == null) {
-        intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(contentUri, "*/*");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      activity.startActivity(Intent.createChooser(intent, shareTitle));
+      promise.resolve(null);
+    } catch (Exception e) {
+      Log.e("Utils", "shareFile failed", e);
+      promise.reject("Utils", e);
+    }
+  }
+
+  @ReactMethod
+  public void openFileInFileManager(String filePath, Promise promise) {
+    try {
+      Activity activity = reactContext.getCurrentActivity();
+      if (activity == null) throw new IllegalStateException("No current activity");
+      File file = new File(filePath);
+      if (!file.isFile()) throw new IllegalArgumentException("File does not exist");
+      Uri uri = getAudioUri(file);
+      Intent intent = new Intent(Intent.ACTION_VIEW);
+      intent.setDataAndType(uri, getMimeType(filePath));
+      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      try {
+        activity.startActivity(intent);
+      } catch (ActivityNotFoundException e) {
+        intent.setDataAndType(uri, "audio/*");
+        activity.startActivity(intent);
       }
-      activity.startActivity(intent);
       promise.resolve(true);
     } catch (Exception e) {
-      Log.e("Utils", "openFileInFileManager exception", e);
-      promise.reject("Utils", e.getMessage());
+      Log.e("Utils", "openFileInFileManager failed", e);
+      promise.reject("Utils", e);
     }
   }
 

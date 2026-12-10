@@ -1,10 +1,8 @@
 import { memo, useRef } from 'react'
 
-import { View, StyleSheet } from 'react-native'
+import { View, StyleSheet, StatusBar as NativeStatusBar } from 'react-native'
 
 import { pop } from '@/navigation'
-import StatusBar from '@/components/common/StatusBar'
-import { useTheme } from '@/store/theme/hook'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import Text from '@/components/common/Text'
 import { scaleSizeH } from '@/utils/pixelRatio'
@@ -20,14 +18,13 @@ export const HEADER_HEIGHT = scaleSizeH(_HEADER_HEIGHT)
 
 
 const Title = () => {
-  const theme = useTheme()
   const musicInfo = usePlayerMusicInfo()
 
 
   return (
     <View style={styles.titleContent}>
-      <Text numberOfLines={1} style={styles.title}>{musicInfo.name}</Text>
-      <Text numberOfLines={1} style={styles.title} size={12} color={theme['c-font-label']}>{musicInfo.singer}</Text>
+      <Text numberOfLines={1} style={styles.title} size={17} color="#F5FAF8">{musicInfo.name}</Text>
+      <Text numberOfLines={1} style={styles.title} size={12} color="#D2DBDA">{musicInfo.singer}</Text>
     </View>
   )
 }
@@ -46,12 +43,12 @@ export default memo(() => {
 
   return (
     <View style={{ height: HEADER_HEIGHT + statusBarHeight, paddingTop: statusBarHeight }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
-      <StatusBar />
+      <NativeStatusBar translucent barStyle="light-content" backgroundColor="transparent" />
       <View style={styles.container}>
-        <Btn icon="chevron-left" onPress={back} />
+        <Btn icon="chevron-left" color="#F5FAF8" onPress={back} />
         <Title />
         <TimeoutExitBtn />
-        <Btn label={t('play_detail_header_setting')} onPress={showSetting} />
+        <Btn color="#F5FAF8" label={t('play_detail_header_setting')} onPress={showSetting} />
       </View>
       <SettingPopup ref={popupRef} direction="vertical" />
     </View>
@@ -72,8 +69,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    // flex: 1,
-    // textAlign: 'center',
+    fontWeight: '600',
   },
   icon: {
     paddingLeft: 4,

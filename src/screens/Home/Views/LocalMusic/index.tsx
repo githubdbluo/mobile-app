@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
 import { useHomeQuery } from '../../HeaderSearch'
 import Text from '@/components/common/Text'
+import TrackArtwork from '@/components/common/TrackArtwork'
 import { LIST_IDS } from '@/config/constant'
 import { updateSetting } from '@/core/common'
 import { setTempList } from '@/core/list'
@@ -23,7 +24,7 @@ export default () => {
   const playMusic = usePlayMusicInfo()
   const active = useNavActiveId() === 'nav_local_music'
   const query = useHomeQuery('local')
-  const { tracks, selectedFolders, downloadFolders, failedPaths, scanning, refresh } = useLocalLibrary(active)
+  const { tracks, selectedFolders, downloadFolders, failedPaths, scanning, refresh } = useLocalLibrary()
   const visibleTracks = useMemo(() => {
     const text = query.trim().toLocaleLowerCase()
     return text ? tracks.filter(track => (track.name + ' ' + track.singer).toLocaleLowerCase().includes(text)) : tracks
@@ -100,14 +101,13 @@ export default () => {
       <FlatList
         data={visibleTracks}
         keyExtractor={track => track.id}
-        refreshing={scanning}
-        onRefresh={() => { void refresh(true) }}
         ListEmptyComponent={<Text style={styles.action}>{t(scanning ? 'local_music_scanning' : query.trim() ? 'local_music_no_matches' : 'local_music_empty')}</Text>}
         renderItem={({ item, index }) => (
-          <Button style={styles.track} onPress={() => { void play(index) }}>
-            <View style={styles.name}>
+          <Button style={[styles.track, { borderBottomColor: theme['c-border-background'] }]} onPress={() => { void play(index) }}>
+            <TrackArtwork file={item.meta.filePath} url={item.meta.picUrl} size={40} />
+            <View style={[styles.name, styles.trackTitle]}>
               <Text numberOfLines={1} color={playMusic.musicInfo?.id == item.id ? theme['c-primary-font-active'] : undefined}>{item.name}</Text>
-              {!!item.singer && <Text numberOfLines={1} size={12}>{item.singer}</Text>}
+              {!!item.singer && <Text numberOfLines={1} size={12} color={theme['c-font-label']}>{item.singer}</Text>}
             </View>
             <Text size={12}>{item.interval}</Text>
           </Button>
@@ -125,6 +125,7 @@ const styles = StyleSheet.create({
   action: { paddingHorizontal: 12, paddingVertical: 9 },
   highlight: { borderRadius: 5 },
   addFolder: { marginHorizontal: 12, marginBottom: 6 },
-  track: { flexDirection: 'row', alignItems: 'center', padding: 12, minHeight: 48 },
+  track: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 7, minHeight: 54, borderBottomWidth: StyleSheet.hairlineWidth },
+  trackTitle: { marginLeft: 10 },
   name: { flex: 1, marginRight: 10 },
 })

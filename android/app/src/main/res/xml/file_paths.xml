@@ -21,5 +21,6 @@
   <!-- <external-media-path name="external-media" path="put-your-path-to-media-here" />  -->
 
   <!-- 公共下载目录（下载歌曲保存位置），用于打开/分享已下载文件 -->
+  <files-path name="private_download" path="downloads/" />
   <external-path name="external_download" path="Download/" />
 </paths>
