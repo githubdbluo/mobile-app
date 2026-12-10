@@ -8,7 +8,6 @@ import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useTheme } from '@/store/theme/hook'
 import settingState from '@/store/setting/state'
-import { MULTI_SELECT_BAR_HEIGHT } from './MultipleModeBar'
 import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { handlePlay } from './listAction'
@@ -66,7 +65,6 @@ const List = forwardRef<ListType, ListProps>(({
   const prevSelectIndexRef = useRef(-1)
   const [selectedList, setSelectedList] = useState<LX.Music.MusicInfoOnline[]>([])
   const selectedListRef = useRef<LX.Music.MusicInfoOnline[]>([])
-  const [visibleMultiSelect, setVisibleMultiSelect] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
   const rowInfo = useRef(getRowInfo(rowType))
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
@@ -81,12 +79,15 @@ const List = forwardRef<ListType, ListProps>(({
       if (!isAppend && selectedListRef.current.length) setSelectedList(selectedListRef.current = [])
     },
     setIsMultiSelectMode(isMultiSelectMode) {
+      if (isMultiSelectMode && !isMultiSelectModeRef.current) {
+        selectModeRef.current = 'single'
+        prevSelectIndexRef.current = -1
+      }
       isMultiSelectModeRef.current = isMultiSelectMode
       if (!isMultiSelectMode) {
         prevSelectIndexRef.current = -1
         handleUpdateSelectedList([])
       }
-      setVisibleMultiSelect(isMultiSelectMode)
     },
     setSelectMode(mode) {
       selectModeRef.current = mode
@@ -222,11 +223,11 @@ const List = forwardRef<ListType, ListProps>(({
         break
     }
     return (
-      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
+      <View style={{ width: '100%', paddingBottom: 0 }} >
         <Footer label={label} onLoadMore={onLoadMore} />
       </View>
     )
-  }, [onLoadMore, status, visibleMultiSelect])
+  }, [onLoadMore, status])
 
   return (
     <FlatList

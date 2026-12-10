@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.media.MediaMetadataRetriever;
 import android.net.wifi.WifiInfo;
 import android.content.pm.PackageManager;
 import android.net.wifi.WifiManager;
@@ -377,6 +378,32 @@ public class UtilsModule extends ReactContextBaseJavaModule {
       CoverColors.read(uri, userAgent, promise);
     } catch (RuntimeException error) {
       promise.reject("CoverColors", error);
+    }
+  }
+
+  @ReactMethod
+  public void readEmbeddedAudioCover(String path, String directory, Promise promise) {
+    MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+    try {
+      Uri uri = Uri.parse(path);
+      if ("content".equals(uri.getScheme())) retriever.setDataSource(reactContext, uri);
+      else retriever.setDataSource("file".equals(uri.getScheme()) ? uri.getPath() : path);
+      byte[] cover = retriever.getEmbeddedPicture();
+      if (cover == null || cover.length == 0) {
+        promise.resolve("");
+        return;
+      }
+      File folder = new File(directory);
+      if (!folder.isDirectory() && !folder.mkdirs()) throw new IllegalStateException("Could not create cover cache");
+      File target = new File(folder, "embedded-cover");
+      try (OutputStream output = new FileOutputStream(target)) {
+        output.write(cover);
+      }
+      promise.resolve(target.getAbsolutePath());
+    } catch (Exception error) {
+      promise.resolve("");
+    } finally {
+      try { retriever.release(); } catch (Exception ignored) {}
     }
   }
 

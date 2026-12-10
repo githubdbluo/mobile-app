@@ -1,3 +1,4 @@
+import { NativeModules } from 'react-native'
 import { temporaryDirectoryPath, readDir, unlink, type FileType } from '@/utils/fs'
 import { readPic as _readPic } from 'react-native-local-media-metadata'
 export {
@@ -27,10 +28,17 @@ export const scanAudioFiles = async(dirPath: string, recursive = false) => {
   return [...audio.values()]
 }
 
-export const readPic = async(dirPath: string): Promise<string> => {
+export const readPic = async(filePath: string): Promise<string> => {
   clearCache ??= unlink(picCachePath).catch(() => {})
   await clearCache
-  return _readPic(dirPath, picCachePath)
+  let key = 2166136261
+  for (let i = 0; i < filePath.length; i++) key = Math.imul(key ^ filePath.charCodeAt(i), 16777619)
+  const folder = picCachePath + '/' + (key >>> 0).toString(16)
+  const path = filePath.startsWith('content:') ? filePath.replace(/#/g, '%23') : filePath
+  const embedded = await _readPic(path, folder).catch(() => '')
+  if (embedded) return embedded.startsWith('/') ? 'file://' + encodeURI(embedded).replace(/#/g, '%23').replace(/\?/g, '%3F') : embedded
+  const fallback = NativeModules.UtilsModule?.readEmbeddedAudioCover?.(path, folder) as Promise<string> | undefined
+  return await fallback ?? ''
 }
 
 // export interface MusicMetadata {

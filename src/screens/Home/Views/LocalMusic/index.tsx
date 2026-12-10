@@ -104,7 +104,7 @@ export default () => {
         ListEmptyComponent={<Text style={styles.action}>{t(scanning ? 'local_music_scanning' : query.trim() ? 'local_music_no_matches' : 'local_music_empty')}</Text>}
         renderItem={({ item, index }) => (
           <Button style={[styles.track, { borderBottomColor: theme['c-border-background'] }]} onPress={() => { void play(index) }}>
-            <TrackArtwork file={item.meta.filePath} url={item.meta.picUrl} size={40} />
+            <TrackArtwork track={item} size={40} />
             <View style={[styles.name, styles.trackTitle]}>
               <Text numberOfLines={1} color={playMusic.musicInfo?.id == item.id ? theme['c-primary-font-active'] : undefined}>{item.name}</Text>
               {!!item.singer && <Text numberOfLines={1} size={12} color={theme['c-font-label']}>{item.singer}</Text>}

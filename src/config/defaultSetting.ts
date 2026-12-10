@@ -1,5 +1,5 @@
 const defaultSetting: LX.AppSetting = {
-  version: '2.4',
+  version: '2.5',
   'common.isAutoTheme': false,
   'common.langId': null,
   'common.apiSource': '',
@@ -70,7 +70,7 @@ const defaultSetting: LX.AppSetting = {
   'desktopLyric.style.lyricShadowColor': 'rgba(0, 0, 0, 0.6)',
 
   'search.isShowHotSearch': false,
-  'search.isShowHistorySearch': false,
+  'search.isShowHistorySearch': true,
 
   'list.isClickPlayList': true, // 点击歌曲时默认播放整个列表（原版默认 false=单曲；定制开启以获得整列表连续播放）
   'list.isShowAlbumName': false,

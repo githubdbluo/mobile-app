@@ -1,170 +1,73 @@
-import { useState, useRef, useCallback, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { Animated, View, TouchableOpacity } from 'react-native'
-
-import Text from '@/components/common/Text'
+import { forwardRef, useImperativeHandle, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
+import DorpDownMenu from '@/components/common/DorpDownMenu'
+import Text from '@/components/common/Text'
+import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
-import { createStyle } from '@/utils/tools'
-import { BorderWidths } from '@/theme'
-import { scaleSizeH } from '@/utils/pixelRatio'
 
 export type SelectMode = 'single' | 'range'
-
-export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(40)
-
-export interface MultipleModeBarProps {
-  onSwitchMode: (mode: SelectMode) => void
-  onSelectAll: (isAll: boolean) => void
-  onExitSelectMode: () => void
-  onDownloadSelected?: () => void
-}
 export interface MultipleModeBarType {
   show: () => void
+  setVisibleBar: (visible: boolean) => void
   setIsSelectAll: (isAll: boolean) => void
   setSwitchMode: (mode: SelectMode) => void
   exitSelectMode: () => void
 }
+export interface BatchAction {
+  action: string
+  label: string
+  run: () => void
+  disabled?: boolean
+}
+interface Props {
+  onSwitchMode: (mode: SelectMode) => void
+  onSelectAll: (isAll: boolean) => void
+  onExitSelectMode: () => void
+  actions: BatchAction[]
+}
 
-export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelectAll, onSwitchMode, onExitSelectMode, onDownloadSelected }, ref) => {
-  // const isGetDetailFailedRef = useRef(false)
-  const [visible, setVisible] = useState(false)
-  const [animatePlayed, setAnimatPlayed] = useState(true)
-  const animFade = useRef(new Animated.Value(0)).current
-  const animTranslateY = useRef(new Animated.Value(0)).current
-  const [selectMode, setSelectMode] = useState<SelectMode>('single')
-  const [isSelectAll, setIsSelectAll] = useState(false)
+export default forwardRef<MultipleModeBarType, Props>(({ onSelectAll, onSwitchMode, onExitSelectMode, actions }, ref) => {
+  const t = useI18n()
   const theme = useTheme()
+  const [open, setOpen] = useState(false)
+  const [visible, setVisible] = useState(true)
+  const [mode, setMode] = useState<SelectMode>('single')
+  const [all, setAll] = useState(false)
 
   useImperativeHandle(ref, () => ({
-    show() {
-      handleShow()
-    },
-    setIsSelectAll(isAll) {
-      setIsSelectAll(isAll)
-    },
-    setSwitchMode(mode: SelectMode) {
-      setSelectMode(mode)
-    },
-    exitSelectMode() {
-      handleHide()
-    },
+    show() { setOpen(true); setMode('single'); setAll(false) },
+    setVisibleBar: setVisible,
+    setIsSelectAll: setAll,
+    setSwitchMode: setMode,
+    exitSelectMode() { setOpen(false); setAll(false) },
   }))
 
-  const handleShow = useCallback(() => {
-    // console.log('show List')
-    setVisible(true)
-    setAnimatPlayed(false)
-    requestAnimationFrame(() => {
-      animTranslateY.setValue(20)
-
-      Animated.parallel([
-        Animated.timing(animFade, {
-          toValue: 0.92,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animTranslateY, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setAnimatPlayed(true)
-      })
-    })
-  }, [animFade, animTranslateY])
-
-  const handleHide = useCallback(() => {
-    setAnimatPlayed(false)
-    Animated.parallel([
-      Animated.timing(animFade, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(animTranslateY, {
-        toValue: 20,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(finished => {
-      if (!finished) return
-      setVisible(false)
-      setAnimatPlayed(true)
-    })
-  }, [animFade, animTranslateY])
-
-
-  const animaStyle = useMemo(() => ({
-    ...styles.container,
-    height: MULTI_SELECT_BAR_HEIGHT,
-    // backgroundColor: theme['c-content-background'],
-    borderBottomColor: theme['c-border-background'],
-    opacity: animFade, // Bind opacity to animated value
-    transform: [
-      { translateY: animTranslateY },
-    ],
-  }), [animFade, animTranslateY, theme])
-
-  const handleSelectAll = useCallback(() => {
-    const selectAll = !isSelectAll
-    setIsSelectAll(selectAll)
-    onSelectAll(selectAll)
-  }, [isSelectAll, onSelectAll])
-
-  const component = useMemo(() => {
-    return (
-      <Animated.View style={animaStyle}>
-        <View style={styles.switchBtn}>
-          <Button onPress={() => { onSwitchMode('single') }} style={{ ...styles.btn, backgroundColor: selectMode == 'single' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_single')}</Text>
-          </Button>
-          <Button onPress={() => { onSwitchMode('range') }} style={{ ...styles.btn, backgroundColor: selectMode == 'range' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_range')}</Text>
-          </Button>
-        </View>
-        <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
-        </TouchableOpacity>
-        {
-          onDownloadSelected
-            ? (
-                <TouchableOpacity onPress={onDownloadSelected} style={styles.btn}>
-                  <Text color={theme['c-primary']}>{global.i18n.t('list_download_selected')}</Text>
-                </TouchableOpacity>
-              )
-            : null
-        }
-        <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t('list_select_cancel')}</Text>
-        </TouchableOpacity>
-      </Animated.View>
-    )
-  }, [animaStyle, selectMode, theme, handleSelectAll, isSelectAll, onDownloadSelected, onExitSelectMode, onSwitchMode])
-
-  return !visible && animatePlayed ? null : component
+  if (!open || !visible) return null
+  return (
+    <View style={[styles.bar, { backgroundColor: theme['c-content-background'], borderBottomColor: theme['c-border-background'] }]}>
+      {(['single', 'range'] as const).map(id => (
+        <Button key={id} style={[styles.button, id === mode && { backgroundColor: theme['c-button-background'] }]} onPress={() => { onSwitchMode(id) }}>
+          <Text size={13} color={theme['c-button-font']}>{t(id === 'single' ? 'list_select_single' : 'list_select_range')}</Text>
+        </Button>
+      ))}
+      <Button style={styles.button} onPress={() => { setAll(!all); onSelectAll(!all) }}>
+        <Text size={13} color={theme['c-button-font']}>{t(all ? 'list_select_unall' : 'list_select_all')}</Text>
+      </Button>
+      <Button style={styles.button} onPress={onExitSelectMode}>
+        <Text size={13} color={theme['c-button-font']}>{t('list_select_cancel')}</Text>
+      </Button>
+      <View style={styles.spacer} />
+      <DorpDownMenu menus={actions} onPress={item => { item.run() }} btnStyle={styles.operations} fontSize={13}>
+        <Text size={13} color={theme['c-primary-font']}>{t('list_batch_actions')}</Text>
+      </DorpDownMenu>
+    </View>
+  )
 })
 
-const styles = createStyle({
-  container: {
-    flex: 1,
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    width: '100%',
-    // height: 40,
-    flexDirection: 'row',
-    borderBottomWidth: BorderWidths.normal,
-  },
-  switchBtn: {
-    flexDirection: 'row',
-    flex: 1,
-  },
-  btn: {
-    // flex: 1,
-    paddingLeft: 18,
-    paddingRight: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', minHeight: 42, alignItems: 'stretch', borderBottomWidth: StyleSheet.hairlineWidth },
+  button: { paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  spacer: { flex: 1 },
+  operations: { minWidth: 99, paddingLeft: 8 },
 })

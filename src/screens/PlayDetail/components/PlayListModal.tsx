@@ -1,110 +1,111 @@
-import { forwardRef, useMemo } from 'react'
-import { FlatList, TouchableOpacity, View } from 'react-native'
-
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Button from '@/components/common/Button'
+import { Icon } from '@/components/common/Icon'
 import Modal, { type ModalType } from '@/components/common/Modal'
 import Text from '@/components/common/Text'
-import { useTheme } from '@/store/theme/hook'
-import { createStyle } from '@/utils/tools'
-import { getList } from '@/core/player/playInfo'
-import { playList } from '@/core/player/player'
-import playerState from '@/store/player/state'
-import listState from '@/store/list/state'
+import TrackArtwork from '@/components/common/TrackArtwork'
 import { LIST_IDS } from '@/config/constant'
+import { getList } from '@/core/player/playInfo'
+import { playListById } from '@/core/player/player'
 import { useI18n } from '@/lang'
+import { useDownloadList } from '@/store/download/hook'
+import listState from '@/store/list/state'
+import { usePlayInfo, usePlayMusicInfo } from '@/store/player/hook'
+import { useTheme } from '@/store/theme/hook'
 
-// 播放列表弹窗：显示当前播放列表，点击某项即可切换播放（替代原评论按钮）
 export type PlayListModalType = ModalType
+const ROW_HEIGHT = 56
+type QueueItem = LX.Download.ListItem | LX.Music.MusicInfo
 
-const styles = createStyle({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  card: {
-    borderRadius: 12,
-    paddingTop: 12,
-    maxHeight: '75%',
-    overflow: 'hidden',
-    borderWidth: 0.5,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 16,
-    paddingRight: 16,
-    paddingBottom: 10,
-  },
-  item: {
-    paddingLeft: 16,
-    paddingRight: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: 0.5,
-  },
-})
-
-export default forwardRef<ModalType, {}>((props, ref) => {
+const Queue = ({ close }: { close: () => void }) => {
   const theme = useTheme()
   const t = useI18n()
+  const { height } = useWindowDimensions()
+  const { musicInfo, listId: songListId, isTempPlay } = usePlayMusicInfo()
+  const { playerListId } = usePlayInfo()
+  const liveDownloads = useDownloadList()
+  const [, update] = useState(0)
+  const ref = useRef<FlatList<QueueItem>>(null)
+  const listId = (isTempPlay ? playerListId : songListId) ?? playerListId
+  const list = listId === LIST_IDS.DOWNLOAD ? liveDownloads.filter(item => item.isComplate) : getList(listId)
+  const current = (list as QueueItem[]).findIndex(entry => entry.id === musicInfo?.id)
+  const name = listId === LIST_IDS.DOWNLOAD ? t('nav_download')
+    : listState.allList.find(entry => entry.id === listId)?.name ?? (listId === LIST_IDS.TEMP ? listState.tempList.name : t('player_queue_label'))
 
-  const listId = playerState.playInfo.playerListId
-  // A06-006：原 useMemo 只依赖 listId + playIndex，而「增删歌曲 / 拖拽排序」只改
-  // listState.allMusicList 里的数组、既不动 listId 也不动 playIndex —— 弹窗打开后列表内容
-  // 会一直停在打开那一刻，删除的歌曲还在、排序也不更新。
-  // getList 只是读 Map，代价极低，这里直接每次渲染取最新，彻底消除滞后。
-  const list = (getList(listId) || []) as LX.Music.MusicInfo[]
-  const currentId = playerState.playMusicInfo.musicInfo?.id
-
-  const listName = useMemo(() => {
-    switch (listId) {
-      case LIST_IDS.DEFAULT: return listState.defaultList.name
-      case LIST_IDS.LOVE: return listState.loveList.name
-      case LIST_IDS.TEMP: return listState.tempList.name
-      case LIST_IDS.DOWNLOAD: return t('nav_download')
-      default: {
-        const userList = listState.userList.find(l => l.id == listId)
-        return userList?.name ?? t('play_list_empty')
-      }
-    }
-  }, [listId, t])
+  useEffect(() => {
+    const onUpdate = (ids: string[]) => { if (listId && ids.includes(listId)) update(number => number + 1) }
+    global.app_event.on('myListMusicUpdate', onUpdate)
+    return () => { global.app_event.off('myListMusicUpdate', onUpdate) }
+  }, [listId])
 
   return (
-    <Modal ref={ref} bgColor="rgba(0,0,0,0.45)" statusBarPadding={false}>
-      <View style={styles.container}>
-        <View style={{ ...styles.card, backgroundColor: theme['c-content-background'], borderColor: theme['c-border-background'] }}>
-          <View style={styles.header}>
-            <Text size={16} color={theme['c-font']}>{listName}</Text>
-            <Text size={12} color={theme['c-font-label']}>{t('play_list_song_count', { num: list.length })}</Text>
-          </View>
-          <FlatList
-            data={list}
-            keyExtractor={(_, index) => index.toString()}
-            renderItem={({ item, index }) => {
-              const isCurrent = item.id == currentId
-              return (
-                <TouchableOpacity
-                  style={{ ...styles.item, borderBottomColor: theme['c-border-background'] }}
-                  activeOpacity={0.6}
-                  onPress={() => {
-                    if (listId) void playList(listId, index)
-                    ;(ref as React.MutableRefObject<ModalType>).current?.setVisible(false)
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text size={13} color={isCurrent ? theme['c-primary'] : theme['c-font']} numberOfLines={1} style={{ flex: 1 }}>
-                      {isCurrent ? '▶ ' : ''}{index + 1}. {item.name}
-                    </Text>
-                    {isCurrent ? <Text size={11} color={theme['c-primary']}>{t('playing')}</Text> : null}
-                  </View>
-                  <Text size={11} color={theme['c-font-label']} numberOfLines={1} style={{ marginTop: 2 }}>{item.singer}</Text>
-                </TouchableOpacity>
-              )
-            }}
-          />
+    <View style={styles.sheet}>
+      <View style={[styles.card, { height: Math.min(height * 0.63, Math.max(115, list.length * ROW_HEIGHT + 44)), backgroundColor: theme['c-content-background'] }]}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle} size={16} numberOfLines={1}>{name}</Text>
+          <Text size={12} color={theme['c-font-label']}>{current >= 0 ? current + 1 + ' / ' : ''}{list.length}</Text>
+          <Button accessibilityLabel={t('close')} onPress={close} style={styles.close}>
+            <Icon name="close" size={15} color={theme['c-font']} />
+          </Button>
         </View>
+        <FlatList<QueueItem>
+          key={listId ?? ''}
+          ref={ref}
+          data={list}
+          initialScrollIndex={current < 0 ? undefined : current}
+          getItemLayout={(_data, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
+          keyExtractor={(item, index) => item.id + '-' + index}
+          ListEmptyComponent={<Text style={styles.empty} color={theme['c-font-label']}>{t('play_list_empty')}</Text>}
+          renderItem={({ item, index }) => {
+            const download = 'progress' in item ? item : null
+            const track = 'progress' in item ? item.metadata.musicInfo : item
+            const file = download?.metadata.filePath ?? (track.source === 'local' ? track.meta.filePath : undefined)
+            return (
+              <Button style={[styles.row, { borderBottomColor: theme['c-border-background'], backgroundColor: index === current ? theme['c-primary-background-hover'] : undefined }]}
+                onPress={() => { if (listId) void playListById(listId, item.id); close() }}>
+                <Text size={12} color={theme['c-font-label']} style={styles.index}>{index + 1}</Text>
+                <TrackArtwork size={38} track={track} file={file} />
+                <View style={styles.song}>
+                  <Text numberOfLines={1} size={14} color={index === current ? theme['c-primary-font-active'] : undefined}>{track.name}</Text>
+                  <Text numberOfLines={1} size={11} color={theme['c-font-label']}>{track.singer}</Text>
+                </View>
+                <Text size={11} color={theme['c-font-label']}>{track.interval}</Text>
+              </Button>
+            )
+          }}
+        />
       </View>
+    </View>
+  )
+}
+
+export default forwardRef<ModalType>((_props, ref) => {
+  const modal = useRef<ModalType>(null)
+  const [visible, setVisible] = useState(false)
+  const close = () => modal.current?.setVisible(false)
+  useImperativeHandle(ref, () => ({
+    setVisible(value) {
+      setVisible(value)
+      modal.current?.setVisible(value)
+    },
+  }), [])
+
+  return (
+    <Modal ref={modal} bgColor="rgba(0,0,0,0.4)" statusBarPadding={false} animationType="slide" onHide={() => { setVisible(false) }}>
+      {visible && <Queue close={close} />}
     </Modal>
   )
+})
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, justifyContent: 'flex-end' },
+  card: { borderTopLeftRadius: 15, borderTopRightRadius: 15, overflow: 'hidden' },
+  header: { flexDirection: 'row', alignItems: 'center', height: 44, paddingLeft: 15 },
+  headerTitle: { flex: 1, fontWeight: '600' },
+  close: { width: 46, alignItems: 'center', justifyContent: 'center', height: 44 },
+  row: { height: ROW_HEIGHT, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 9, paddingRight: 14 },
+  index: { width: 32, textAlign: 'center' },
+  song: { flex: 1 },
+  empty: { textAlign: 'center', padding: 14 },
 })

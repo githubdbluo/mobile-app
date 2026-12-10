@@ -95,12 +95,13 @@ export default forwardRef<HistorySearchType, HistorySearchProps>((props, ref) =>
             </View>
           </View>
         )
-      : null
+      : <Text style={styles.welcome} size={17} color={theme['c-font-label']}>{t('search__welcome')}</Text>
   )
 })
 
 
 const styles = createStyle({
+  welcome: { paddingTop: 36, textAlign: 'center' },
   titleContent: {
     paddingTop: 15,
     flexDirection: 'row',

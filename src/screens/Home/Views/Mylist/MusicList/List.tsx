@@ -11,7 +11,7 @@ import ListItem, { ITEM_HEIGHT } from './ListItem'
 import { createStyle, getRowInfo } from '@/utils/tools'
 import { usePlayInfo, usePlayMusicInfo } from '@/store/player/hook'
 import type { Position } from './ListMenu'
-import type { SelectMode } from './MultipleModeBar'
+import type { SelectMode } from '@/components/OnlineList/MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
 
@@ -68,6 +68,10 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
 
   useImperativeHandle(ref, () => ({
     setIsMultiSelectMode(isMultiSelectMode) {
+      if (isMultiSelectMode && !isMultiSelectModeRef.current) {
+        selectModeRef.current = 'single'
+        prevSelectIndexRef.current = -1
+      }
       isMultiSelectModeRef.current = isMultiSelectMode
       if (!isMultiSelectMode) {
         prevSelectIndexRef.current = -1

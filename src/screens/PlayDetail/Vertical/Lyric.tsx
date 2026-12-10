@@ -9,6 +9,7 @@ import { AnimatedColorText } from '@/components/common/Text'
 import { setSpText } from '@/utils/pixelRatio'
 import playerState from '@/store/player/state'
 import { scrollTo } from '@/utils/scroll'
+import KaraokeLine from './KaraokeLine'
 import PlayLine, { type PlayLineType } from '../components/PlayLine'
 // import { screenkeepAwake } from '@/utils/nativeModules/utils'
 // import { log } from '@/utils/log'
@@ -59,9 +60,10 @@ interface LineProps {
   line: Line
   lineNum: number
   activeLine: number
+  end: number
   onLayout: (lineNum: number, height: number, width: number) => void
 }
-const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
+const LrcLine = memo(({ line, lineNum, activeLine, end, onLayout }: LineProps) => {
   const lrcFontSize = useSettingValue('playDetail.vertical.style.lrcFontSize')
   const textAlign = useSettingValue('playDetail.style.align')
   const size = lrcFontSize / 10
@@ -89,12 +91,16 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
   // https://stackoverflow.com/a/72822360
   return (
     <View style={styles.line} onLayout={handleLayout}>
-      <AnimatedColorText style={{
-        ...styles.lineText,
-        fontWeight: lineNum === activeLine ? '700' : '400',
-        textAlign,
-        lineHeight,
-      }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}>{line.text}</AnimatedColorText>
+      {lineNum === activeLine
+        ? <KaraokeLine text={line.text} size={size} start={line.time} end={end} wrap />
+        : (
+          <AnimatedColorText style={{
+            ...styles.lineText,
+            fontWeight: lineNum === activeLine ? '700' : '400',
+            textAlign,
+            lineHeight,
+          }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}>{line.text}</AnimatedColorText>
+          )}
       {
         line.extendedLyrics.map((lrc, index) => {
           return (<AnimatedColorText style={{
@@ -309,7 +315,7 @@ export default ({ onToggle }: { onToggle: () => void }) => {
 
   const renderItem: FlatListType['renderItem'] = ({ item, index }) => {
     return (
-      <Pressable onPress={onToggle}><LrcLine line={item} lineNum={index} activeLine={line} onLayout={handleLineLayout} /></Pressable>
+      <Pressable onPress={onToggle}><LrcLine line={item} lineNum={index} activeLine={line} end={lyricLines[index + 1]?.time ?? item.time + 3500} onLayout={handleLineLayout} /></Pressable>
     )
   }
   const getkey: FlatListType['keyExtractor'] = (item, index) => `${index}${item.text}`

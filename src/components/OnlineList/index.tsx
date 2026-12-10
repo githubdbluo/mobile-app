@@ -1,3 +1,4 @@
+import { useI18n } from '@/lang'
 import { useRef, forwardRef, useImperativeHandle } from 'react'
 import { View } from 'react-native'
 // import LoadingMask, { LoadingMaskType } from '@/components/common/LoadingMask'
@@ -35,6 +36,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   checkHomePagerIdle = false,
   rowType,
 }, ref) => {
+  const t = useI18n()
   const batch = useBatchDownload()
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
@@ -93,6 +95,31 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
     <View style={styles.container}>
       <BatchDownloadNotice result={batch.result} dismiss={batch.dismiss} />
       <View style={{ flex: 1 }}>
+        <MultipleModeBar
+          ref={multipleModeBarRef}
+          onSwitchMode={hancelSwitchSelectMode}
+          onSelectAll={isAll => listRef.current?.selectAll(isAll)}
+          onExitSelectMode={hancelExitSelect}
+          actions={[
+            { action: 'download', label: t('list_download_selected'), run: handleDownloadSelected },
+            {
+              action: 'later',
+              label: t('play_later'),
+              run: () => {
+                const selected = listRef.current?.getSelectedList() ?? []
+                if (selected.length) handlePlayLater(selected[0], selected, hancelExitSelect)
+              },
+            },
+            {
+              action: 'add',
+              label: t('add_to'),
+              run: () => {
+                const selected = listRef.current?.getSelectedList() ?? []
+                if (selected.length) listMusicMultiAddRef.current?.show({ selectedList: selected, listId: '', isMove: false })
+              },
+            },
+          ]}
+        />
         <List
           ref={listRef}
           onShowMenu={showMenu}
@@ -105,13 +132,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           ListHeaderComponent={ListHeaderComponent}
           checkHomePagerIdle={checkHomePagerIdle}
           rowType={rowType}
-        />
-        <MultipleModeBar
-          ref={multipleModeBarRef}
-          onSwitchMode={hancelSwitchSelectMode}
-          onSelectAll={isAll => listRef.current?.selectAll(isAll)}
-          onExitSelectMode={hancelExitSelect}
-          onDownloadSelected={handleDownloadSelected}
         />
       </View>
       <ListMusicAdd ref={listMusicAddRef} onAdded={() => { hancelExitSelect() }} />

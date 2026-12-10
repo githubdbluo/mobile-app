@@ -109,7 +109,7 @@ export default () => {
     return (
       <View style={{ ...styles.item, backgroundColor: theme['c-content-background'], borderBottomColor: borderColor }}>
         <View style={styles.itemMain}>
-          <TrackArtwork url={item.metadata.musicInfo.meta.picUrl} file={isCompleted ? item.metadata.filePath : undefined} />
+          <TrackArtwork track={item.metadata.musicInfo} file={isCompleted ? item.metadata.filePath : undefined} />
           <View style={styles.itemInfo}>
             <Text numberOfLines={1} style={styles.itemName} size={16} color={theme.isDark ? '#F3F5F7' : '#16191D'}>{item.metadata.musicInfo.name}</Text>
             <Text numberOfLines={1} size={13} color={singerColor}>{item.metadata.musicInfo.singer || t('dl_unknown_singer')}</Text>

@@ -1,3 +1,4 @@
+import TrackArtwork from '@/components/common/TrackArtwork'
 import { memo, useRef } from 'react'
 import { View, TouchableOpacity } from 'react-native'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
@@ -51,7 +52,8 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
             ? <Icon style={styles.sn} name="play-outline" size={13} color={theme['c-primary-font']} />
             : <Text style={styles.sn} size={13} color={theme['c-300']}>{index + 1}</Text>
         }
-        <View style={styles.itemInfo}>
+        <TrackArtwork track={item} size={34} />
+        <View style={[styles.itemInfo, { paddingLeft: 8 }]}>
           {/* <View style={styles.listItemTitle}> */}
           <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
           {/* </View> */}

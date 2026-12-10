@@ -1,3 +1,4 @@
+import { useI18n } from '@/lang'
 import { useCallback, useRef, useState } from 'react'
 
 import listState from '@/store/list/state'
@@ -9,7 +10,7 @@ import ListMusicMultiAdd, { type MusicMultiAddModalType as ListAddMultiType } fr
 import { createStyle } from '@/utils/tools'
 import { type LayoutChangeEvent, View } from 'react-native'
 import ActiveList, { type ActiveListType } from './ActiveList'
-import MultipleModeBar, { type SelectMode, type MultipleModeBarType } from './MultipleModeBar'
+import MultipleModeBar, { type SelectMode, type MultipleModeBarType } from '@/components/OnlineList/MultipleModeBar'
 import ListSearchBar, { type ListSearchBarType } from './ListSearchBar'
 import ListMusicSearch, { type ListMusicSearchType } from './ListMusicSearch'
 import MusicPositionModal, { type MusicPositionModalType } from './MusicPositionModal'
@@ -21,7 +22,7 @@ import { startDownload } from '@/core/downloadManager'
 
 
 export default () => {
-  // const t = useI18n()
+  const t = useI18n()
   const activeListRef = useRef<ActiveListType>(null)
   const listMusicSearchRef = useRef<ListMusicSearchType>(null)
   const batch = useBatchDownload()
@@ -131,6 +132,11 @@ export default () => {
       qualitySelectRef.current?.show(info.musicInfo)
     }
   }
+  const withSelection = (run: (info: SelectInfo) => void) => () => {
+    const selectedList = listRef.current?.getSelectedList() ?? []
+    if (!selectedList.length) return
+    run({ musicInfo: selectedList[0], selectedList, index: 0, listId: listState.activeListId, single: false })
+  }
   const handleUpdateMetadata = useCallback<MetadataEditProps['onUpdate']>((info) => {
     if (!selectedInfoRef.current || selectedInfoRef.current.musicInfo.source != 'local') return
     handleUpdateMusicInfo(selectedInfoRef.current.listId, selectedInfoRef.current.musicInfo, info)
@@ -147,8 +153,14 @@ export default () => {
           onSwitchMode={hancelSwitchSelectMode}
           onSelectAll={isAll => listRef.current?.selectAll(isAll)}
           onExitSelectMode={hancelExitSelect}
-          canDownloadSelected={canDownloadSelected}
-          onDownloadSelected={() => { downloadSelected(listRef.current?.getSelectedList() ?? []) }}
+          actions={[
+            { action: 'download', label: t('list_download_selected'), disabled: !canDownloadSelected, run: withSelection(info => { downloadSelected(info.selectedList) }) },
+            { action: 'later', label: t('play_later'), run: withSelection(info => { handlePlayLater(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }) },
+            { action: 'add', label: t('add_to'), run: withSelection(handleAddMusic) },
+            { action: 'move', label: t('move_to'), run: withSelection(handleMoveMusic) },
+            { action: 'position', label: t('change_position'), run: withSelection(info => { musicPositionModalRef.current?.show(info) }) },
+            { action: 'remove', label: t('delete'), run: withSelection(info => { handleRemove(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }) },
+          ]}
         />
         <ListSearchBar
           ref={listSearchBarRef}

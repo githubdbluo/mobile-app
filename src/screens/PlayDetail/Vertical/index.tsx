@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { AppState, Pressable, StyleSheet, View } from 'react-native'
+import { Animated, AppState, Easing, Pressable, StyleSheet, View } from 'react-native'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useLrcPlay, useLrcSet } from '@/plugins/lyric'
@@ -10,21 +10,40 @@ import commonState, { type InitState as CommonState } from '@/store/common/state
 import Header from './components/Header'
 import Player from './Player'
 import Lyric from './Lyric'
+import KaraokeLine from './KaraokeLine'
 import CoverBackdrop, { getCoverUri } from './CoverBackdrop'
 
 const LyricPreview = ({ onPress }: { onPress: () => void }) => {
   const lines = useLrcSet()
   const { line } = useLrcPlay()
   const t = useI18n()
+  const active = Math.max(0, line)
+  const translate = useRef(new Animated.Value(0)).current
+  const previous = useRef(active)
+
+  useEffect(() => {
+    const advance = active === previous.current + 1
+    previous.current = active
+    if (!advance) { translate.setValue(0); return }
+    translate.setValue(17)
+    const animation = Animated.timing(translate, {
+      toValue: 0, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true,
+    })
+    animation.start()
+    return () => { animation.stop() }
+  }, [active, translate])
+
   return (
     <Pressable style={styles.preview} accessibilityRole="button" accessibilityLabel={t('player_expand_lyrics')} onPress={onPress}>
-      {lines.length ? [-1, 0, 1, 2].map(offset => (
-        <Text key={offset} numberOfLines={1} size={offset === 0 ? 22 : 14}
-          style={[styles.previewLine, offset === 0 && styles.current]}
-          color={offset === 0 ? '#C4F8DC' : '#D2DBDA'}>
-          {lines[Math.max(0, line) + offset]?.text ?? ' '}
-        </Text>
-      )) : <Text style={styles.previewLine} color="#D2DBDA">{t('player_no_lyrics')}</Text>}
+      {lines.length ? (
+        <Animated.View style={[styles.lyricStack, { transform: [{ translateY: translate }] }]}>
+          <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{lines[active - 1]?.text ?? ' '}</Text>
+          <KaraokeLine key={active + ':' + lines[active]?.text} text={lines[active]?.text ?? ' '}
+            start={lines[active]?.time ?? 0} end={lines[active + 1]?.time ?? (lines[active]?.time ?? 0) + 3500} />
+          <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{lines[active + 1]?.text ?? ' '}</Text>
+          <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{lines[active + 2]?.text ?? ' '}</Text>
+        </Animated.View>
+      ) : <Text style={styles.previewLine} color="#D2DBDA">{t('player_no_lyrics')}</Text>}
     </Pressable>
   )
 }
@@ -97,6 +116,6 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: 'flex-end' },
   preview: { paddingHorizontal: 18, paddingVertical: 9, gap: 3, minHeight: 102, justifyContent: 'center' },
   previewLine: { textAlign: 'center' },
-  current: { fontWeight: '700' },
+  lyricStack: { gap: 3 },
   collapse: { padding: 6, alignItems: 'center' },
 })
