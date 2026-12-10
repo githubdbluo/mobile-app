@@ -1,10 +1,11 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Animated, AppState, Easing, Pressable, StyleSheet, View } from 'react-native'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
+import { setSpText } from '@/utils/pixelRatio'
 import { useWindowSize } from '@/utils/hooks'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import Header from './components/Header'
@@ -13,36 +14,65 @@ import Lyric from './Lyric'
 import KaraokeLine from './KaraokeLine'
 import CoverBackdrop, { getCoverUri } from './CoverBackdrop'
 
+const LYRIC_ROWS = [-1, 0, 1, 2]
+
 const LyricPreview = ({ onPress }: { onPress: () => void }) => {
   const lines = useLrcSet()
   const { line } = useLrcPlay()
   const t = useI18n()
   const active = Math.max(0, line)
-  const translate = useRef(new Animated.Value(0)).current
-  const previous = useRef(active)
+  const rowHeight = Math.ceil(setSpText(22) * 1.29)
+  const [visibleLine, setVisibleLine] = useState(active)
+  const motion = useRef(new Animated.Value(0)).current
+  const moving = active === visibleLine + 1
+  const first = moving ? visibleLine : active
 
-  useEffect(() => {
-    const advance = active === previous.current + 1
-    previous.current = active
-    if (!advance) { translate.setValue(0); return }
-    translate.setValue(17)
-    const animation = Animated.timing(translate, {
-      toValue: 0, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true,
+  useLayoutEffect(() => {
+    if (!moving) {
+      setVisibleLine(active)
+      return
+    }
+    motion.setValue(0)
+    const animation = Animated.timing(motion, {
+      toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false,
     })
-    animation.start()
+    animation.start(({ finished }) => { if (finished) setVisibleLine(active) })
     return () => { animation.stop() }
-  }, [active, translate])
+  }, [active, motion, moving])
 
   return (
     <Pressable style={styles.preview} accessibilityRole="button" accessibilityLabel={t('player_expand_lyrics')} onPress={onPress}>
       {lines.length ? (
-        <Animated.View style={[styles.lyricStack, { transform: [{ translateY: translate }] }]}>
-          <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{lines[active - 1]?.text ?? ' '}</Text>
-          <KaraokeLine key={active + ':' + lines[active]?.text} text={lines[active]?.text ?? ' '}
-            start={lines[active]?.time ?? 0} end={lines[active + 1]?.time ?? (lines[active]?.time ?? 0) + 3500} />
-          <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{lines[active + 1]?.text ?? ' '}</Text>
-          <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{lines[active + 2]?.text ?? ' '}</Text>
-        </Animated.View>
+        <View style={[styles.lyricWindow, { height: rowHeight * LYRIC_ROWS.length }]}>
+          <Animated.View style={{ transform: [{ translateY: moving ? motion.interpolate({ inputRange: [0, 1], outputRange: [0, -rowHeight] }) : 0 }] }}>
+            {(moving ? [...LYRIC_ROWS, 3] : LYRIC_ROWS).map(offset => {
+              const index = first + offset
+              const text = lines[index]?.text ?? ' '
+              const current = index === active
+              const outgoing = moving && index === visibleLine
+              return (
+                <View key={index + ':' + text} style={{ height: rowHeight }}>
+                  <Animated.View style={[styles.lineLayer, {
+                    opacity: current ? (moving ? motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 0) : outgoing ? motion : 1,
+                  }]}>
+                    <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{text}</Text>
+                  </Animated.View>
+                  {outgoing && (
+                    <Animated.View style={[styles.lineLayer, { opacity: motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
+                      <Text numberOfLines={1} size={22} style={styles.previewLine} color="#A9F2C8">{text}</Text>
+                    </Animated.View>
+                  )}
+                  {current && (
+                    <Animated.View style={[styles.lineLayer, { opacity: moving ? motion : 1 }]}>
+                      <KaraokeLine text={text} start={lines[index]?.time ?? 0}
+                        end={lines[index + 1]?.time ?? (lines[index]?.time ?? 0) + 3500} />
+                    </Animated.View>
+                  )}
+                </View>
+              )
+            })}
+          </Animated.View>
+        </View>
       ) : <Text style={styles.previewLine} color="#D2DBDA">{t('player_no_lyrics')}</Text>}
     </Pressable>
   )
@@ -116,6 +146,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: 'flex-end' },
   preview: { paddingHorizontal: 18, paddingVertical: 9, gap: 3, minHeight: 102, justifyContent: 'center' },
   previewLine: { textAlign: 'center' },
-  lyricStack: { gap: 3 },
+  lyricWindow: { overflow: 'hidden' },
+  lineLayer: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   collapse: { padding: 6, alignItems: 'center' },
 })

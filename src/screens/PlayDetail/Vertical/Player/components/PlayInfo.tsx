@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { View } from 'react-native'
 
-import Progress from '@/components/player/Progress'
+import Progress from '@/components/player/ProgressBar'
 import Status from './Status'
 import { useProgress, usePlayQuality, usePlaySource, usePlayMusicInfo } from '@/store/player/hook'
 import { createStyle } from '@/utils/tools'
@@ -61,7 +61,7 @@ export default () => {
             </View>
           : null
       }
-      <View style={styles.progress}><Progress progress={progress} duration={maxPlayTime} buffered={buffered} trackColor="#54666C" playedColor="#D9F9E8" /></View>
+      <View style={styles.progress}><Progress progress={progress} duration={maxPlayTime} buffered={buffered} trackColor="rgba(255,255,255,0.28)" bufferColor="rgba(255,255,255,0.18)" playedColor="#E6FAEE" /></View>
       <View style={styles.info}>
         <PlayTimeCurrent timeStr={nowPlayTimeStr} />
         <View style={styles.status} >
@@ -76,10 +76,8 @@ export default () => {
 
 const styles = createStyle({
   progress: {
-    flexGrow: 1,
+    marginHorizontal: 6,
     flexShrink: 0,
-    flexDirection: 'column',
-    justifyContent: 'center',
   },
   quality: {
     flexGrow: 0,
