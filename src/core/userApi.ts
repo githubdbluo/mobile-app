@@ -3,7 +3,7 @@ import { addUserApi, getUserApiScript, updateUserApi, removeUserApi as removeUse
 import { destroy, loadScript } from '@/utils/nativeModules/userApi'
 import { log as writeLog } from '@/utils/log'
 import { getData, removeData } from '@/plugins/storage'
-import { BUILTIN_SOURCE_STORAGE_KEYS } from '@/core/init/userApi/builtinSource'
+import { BACKUP_SOURCE_STORAGE_KEYS, BUILTIN_SOURCE_STORAGE_KEYS } from '@/core/init/userApi/builtinSource'
 import { logger, toLogText } from '@/utils/logger'
 
 
@@ -58,6 +58,8 @@ export const removeUserApi = async(ids: string[]) => {
     if (storedId && ids.includes(storedId)) await removeData(BUILTIN_SOURCE_STORAGE_KEYS.sourceId)
     const pendingId = await getData<string>(BUILTIN_SOURCE_STORAGE_KEYS.pendingSourceId)
     if (pendingId && ids.includes(pendingId)) await removeData(BUILTIN_SOURCE_STORAGE_KEYS.pendingSourceId)
+    const backupId = await getData<string>(BACKUP_SOURCE_STORAGE_KEYS.sourceId)
+    if (backupId && ids.includes(backupId)) await removeData(BACKUP_SOURCE_STORAGE_KEYS.sourceId)
   } catch (e) {
     logger.warn('UserApi', 'Failed to clear builtin source markers: ' + toLogText(e))
   }

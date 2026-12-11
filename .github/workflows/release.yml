@@ -232,6 +232,9 @@ jobs:
           echo "音源 actions 检查："
           grep -c 'actions.push.*"config"' android/app/src/main/assets/builtin_source.js && echo "  有 config action" || echo "  没有 config action！"
           grep -c 'actions.push.*"trend"' android/app/src/main/assets/builtin_source.js && echo "  有 trend action" || echo "  没有 trend action！"
+          test -s android/app/src/main/assets/builtin_source_backup.js
+          head -5 android/app/src/main/assets/builtin_source_backup.js | grep -q "@name 杰翔聚合音源"
+          echo "✅ 备用音源已打包"
 
       - name: Setup Env
         uses: ./.github/actions/setup

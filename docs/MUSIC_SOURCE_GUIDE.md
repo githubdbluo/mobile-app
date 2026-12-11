@@ -1,6 +1,6 @@
 # 内置音源指南（MUSIC SOURCE GUIDE）
 
-本仓库的音源体系 = **内置平台 SDK（搜索 tab 实际可见 5 个：`kw/kg/tx/wy/mg`；`au` 适配器、榜单与歌单代码保留，但 R89 起默认 `search/playback` 双关；`bd`/`xm` 代码保留但未进 `sources` 列表，`bd` 已注释）+ 自定义源（QuickJS 脚本）**。定制版的核心差异在于内置了「豆包定制」聚合音源。
+本仓库的音源体系 = **内置平台 SDK（搜索 tab 实际可见 5 个：`kw/kg/tx/wy/mg`；`au` 适配器、榜单与歌单代码保留，但 R89 起默认 `search/playback` 双关；`bd`/`xm` 代码保留但未进 `sources` 列表，`bd` 已注释）+ 自定义源（QuickJS 脚本）**。正式版内置「豆包定制」默认源与 MIT 许可的「杰翔聚合音源」备用源。
 
 `au`（Audius）默认下线的口径：上游对 UA / 请求形态 / 节点分层，固定探针曲 + Range 1KB 能过、真实整段播放会撞 502（K41）；保留搜索/热搜/播放页换源就会继续复现，所以先整体退出用户可见链路，不做兜底。适配器仍可用于后续受控接回。
 
@@ -21,6 +21,7 @@ musicSdk（内置官方源）  ──┐
 - **官方源**：`src/utils/musicSdk/{kw,kg,mg,tx,wy,bd,xm}/`，直接请求平台公开接口，随上游更新（**目录 8 个，但搜索 tab 实际注册 5 个：`au` 在 R89 起默认关闭、`bd` 在 `src/utils/musicSdk/index.js` 已注释、`xm` 未列入 `src/utils/musicSdk/api-source-info.ts` 的 `sources`（该文件 `sources` 为空数组）**）
 - **自定义源**：JS 脚本在 QuickJS 线程执行（`android/.../userApi/`），与 RN 通过 `onScriptAction/sendAction` 双向通信
 - **聚合源**：内置 `assets/builtin_source.js`（**由每次构建从 `luanmuc/backend-api` 拉取最新生成，本仓库不内置副本**）= 「豆包定制[聚合音源]」，由**独立仓库** `luanmuc/backend-api` 维护
+- **备用源**：内置 `assets/builtin_source_backup.js` = 「杰翔聚合音源」2.4.8，固定上游提交 `8b216356`，来源及 MIT 许可证见 `third_party/jiexiang-music-source/`。首次安装自动导入，不覆盖默认选择。
 
 ## 二、内置音源的发布链路（重要）
 

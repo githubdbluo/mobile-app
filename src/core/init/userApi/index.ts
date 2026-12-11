@@ -12,7 +12,17 @@ import { confirmDialog, openUrl, tipDialog } from '@/utils/tools'
 import { logger } from '@/utils/logger'
 import { storageDataPrefix } from '@/config/constant'
 import { normalizeSourceInfo, unwrapSourceResult } from './sourceContract'
-import { BUILTIN_SOURCE_NAME, BUILTIN_SOURCE_STORAGE_KEYS, decideBuiltinSourceImport, decidePendingBuiltinSwitch, parseSourceVersion, resolveBuiltinTarget } from './builtinSource'
+import {
+  BACKUP_SOURCE_ASSET,
+  BACKUP_SOURCE_NAME,
+  BACKUP_SOURCE_STORAGE_KEYS,
+  BUILTIN_SOURCE_NAME,
+  BUILTIN_SOURCE_STORAGE_KEYS,
+  decideBuiltinSourceImport,
+  decidePendingBuiltinSwitch,
+  parseSourceVersion,
+  resolveBuiltinTarget,
+} from './builtinSource'
 import { recordProbeEvents } from '@/core/healthLog'
 import { createSourceRecovery, SOURCE_RECOVERY_INTERVAL_MS, type SourceRecoveryProbe, type SourceRecoverySnapshot } from './sourceRecovery'
 
@@ -750,6 +760,74 @@ export default async(setting: LX.AppSetting) => {
       }
     } catch (e) {
       logger.warn('userApi', `加载内置源失败: ${String(e)}`)
+    }
+  }
+
+  // 备用音源独立管理，首次安装自动导入但不抢占默认音源；只有默认音源不可用时才自动选中。
+  const backupSourceKey = BACKUP_SOURCE_STORAGE_KEYS.hasImported
+  const backupVersionKey = BACKUP_SOURCE_STORAGE_KEYS.importedVersion
+  const backupSourceIdKey = BACKUP_SOURCE_STORAGE_KEYS.sourceId
+  const hasImportedBackup = !!(await getData<boolean>(backupSourceKey))
+  const importedBackupVersion = (await getData<string>(backupVersionKey)) ?? ''
+  const storedBackupId = await getData<string>(backupSourceIdKey)
+  const storedBackupAppVersion = (await getData<string>(BACKUP_SOURCE_STORAGE_KEYS.appVersion)) ?? ''
+  const backupTarget = resolveBuiltinTarget({
+    storedId: storedBackupId ?? '',
+    activeId: (setting['common.apiSource'] as string | undefined) ?? '',
+    list: userApiList.map(api => ({ id: api.id, name: api.name })),
+    builtinName: BACKUP_SOURCE_NAME,
+  })
+  const backupApi = backupTarget.targetId
+    ? userApiList.find(api => api.id === backupTarget.targetId)
+    : undefined
+
+  let backupVer = ''
+  try {
+    backupVer = parseSourceVersion(await RNFS.readFileAssets(BACKUP_SOURCE_ASSET, 'utf8'))
+  } catch (e) {
+    logger.warn('userApi', `读取备用音源版本失败: ${String(e)}`)
+  }
+
+  const backupDecision = decideBuiltinSourceImport({
+    hasBuiltinSource: !!backupApi,
+    hasImported: hasImportedBackup,
+    builtinVersion: backupVer,
+    importedVersion: importedBackupVersion,
+    appVersion: currentAppVersion,
+    importedAppVersion: storedBackupAppVersion,
+  })
+  logger.info('userApi', `备用音源决策: ${backupDecision.reason} ${backupDecision.builtinVersion || '-'} ${backupDecision.importedVersion || '-'}`)
+
+  if (backupDecision.shouldImport) {
+    try {
+      const script = await RNFS.readFileAssets(BACKUP_SOURCE_ASSET, 'utf8')
+      if (script && script.length > 1000) {
+        const newApi = backupApi
+          ? await overwriteUserApi(backupApi.id, script)
+          : await addUserApi(script)
+        const index = userApiList.findIndex(api => api.id === newApi.id)
+        if (index >= 0) userApiList.splice(index, 1, newApi)
+        else userApiList.push(newApi)
+
+        const currentSource = setting['common.apiSource'] as string | undefined
+        if (!currentSource) {
+          setting['common.apiSource'] = newApi.id
+          const stored = await getData<Partial<LX.AppSetting>>(storageDataPrefix.setting)
+          if (stored) {
+            stored['common.apiSource'] = newApi.id
+            await saveData(storageDataPrefix.setting, stored)
+          }
+        }
+
+        await saveData(backupSourceIdKey, newApi.id)
+        await saveData(backupSourceKey, true)
+        const verifiedVersion = backupVer || parseSourceVersion(script)
+        if (verifiedVersion) await saveData(backupVersionKey, verifiedVersion)
+        if (currentAppVersion) await saveData(BACKUP_SOURCE_STORAGE_KEYS.appVersion, currentAppVersion)
+        logger.info('userApi', `备用音源导入/更新: ${newApi.name} ${verifiedVersion}`)
+      }
+    } catch (e) {
+      logger.warn('userApi', `加载备用音源失败: ${String(e)}`)
     }
   }
   setUserApiList(userApiList)

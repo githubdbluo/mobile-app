@@ -1,6 +1,6 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "scripts": {
     "dev": "react-native run-android --active-arch-only",
@@ -16,8 +16,9 @@
     "bundle-android": "react-native bundle --platform android --dev true --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res",
     "build-test": "react-native bundle --platform android --dev true --entry-file index.js --bundle-output index.android.bundle --assets-dest res",
     "pack:android:debug": "node -e \"const{execFileSync}=require('child_process');const b=process.platform==='win32'?'gradlew.bat':'./gradlew';execFileSync(b,['assembleDebug'],{stdio:'inherit'})\"",
+    "source:release": "node scripts/prepare-builtin-source.js",
     "pack": "npm run pack:android",
-    "pack:android": "cd android && node -e \"const{execFileSync}=require('child_process');const b=process.platform==='win32'?'gradlew.bat':'./gradlew';execFileSync(b,['assembleRelease'],{stdio:'inherit'})\"",
+    "pack:android": "npm run source:release && cd android && node -e \"const{execFileSync}=require('child_process');const b=process.platform==='win32'?'gradlew.bat':'./gradlew';execFileSync(b,['assembleRelease'],{stdio:'inherit'})\"",
     "clear": "cd android && node -e \"const{execFileSync}=require('child_process');const b=process.platform==='win32'?'gradlew.bat':'./gradlew';execFileSync(b,['clean'],{stdio:'inherit'})\"",
     "clear:full": "git clean -fdx -e android/keystore.properties -e android/app/*.keystore",
     "build:theme": "node src/theme/themes/createThemes.js",

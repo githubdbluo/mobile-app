@@ -1,4 +1,6 @@
 export const BUILTIN_SOURCE_NAME = '豆包定制[聚合音源]'
+export const BACKUP_SOURCE_NAME = '杰翔聚合音源'
+export const BACKUP_SOURCE_ASSET = 'builtin_source_backup.js'
 
 export const BUILTIN_SOURCE_STORAGE_KEYS = {
   hasImported: 'has_imported_builtin_source',
@@ -7,6 +9,13 @@ export const BUILTIN_SOURCE_STORAGE_KEYS = {
   pendingSourceId: 'pending_builtin_source_id',
   // 上次同步时所在的 App 版本（1.9.2-b138）：换了包（升级/降级）就以内置音源为准
   appVersion: 'builtin_source_app_version',
+} as const
+
+export const BACKUP_SOURCE_STORAGE_KEYS = {
+  hasImported: 'has_imported_backup_source',
+  importedVersion: 'imported_backup_source_version',
+  sourceId: 'backup_source_id',
+  appVersion: 'backup_source_app_version',
 } as const
 
 const HEADER_BLOCK_REGEX = /\/\*[!*][\s\S]*?\*\//
