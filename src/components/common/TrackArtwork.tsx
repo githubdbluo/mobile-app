@@ -2,8 +2,7 @@ import { memo, useEffect, useState } from 'react'
 import { StyleSheet } from 'react-native'
 import Image from '@/components/common/Image'
 import { getPicUrl as getOnlinePic } from '@/core/music/online'
-import { getStoredLocalCover, observeLocalCover, resolveLocalCover } from '@/core/music/localCover'
-import { searchTrackCover } from '@/core/music/coverSearch'
+import { getStoredLocalCover, isLocalArtwork, observeLocalCover, resolveLocalCover } from '@/core/music/localCover'
 import { readPic } from '@/utils/localMediaMetadata'
 
 const covers = new Map<string, { pending: Promise<string>, retryAt: number }>()
@@ -30,7 +29,7 @@ export default memo(({ url, file, track, size = 52 }: {
 }) => {
   const [fallback, setFallback] = useState<{ key: string, url: string }>()
   const input = url ?? track?.meta.picUrl
-  const original = input === '' ? undefined : input
+  const original = input && (track?.source !== 'local' || isLocalArtwork(input)) ? input : undefined
   const [failedUrl, setFailedUrl] = useState<string>()
   const failed = !!original && original === failedUrl
   const [rejected, setRejected] = useState<{ key: string, url: string }>()
@@ -56,11 +55,7 @@ export default memo(({ url, file, track, size = 52 }: {
           if (embedded) return embedded
         }
         if (!track) return ''
-        if (!ignore) {
-          const online = await getOnlinePic({ musicInfo: track, isRefresh: failed, allowToggleSource: false }).catch(() => '')
-          if (online && online !== failedUrl) return online
-        }
-        return searchTrackCover(track, ignore ?? failedUrl)
+        return getOnlinePic({ musicInfo: track, isRefresh: failed, rejected: ignore ?? failedUrl })
       })
       const created = { pending, retryAt: Infinity }
       if (covers.size >= 240) covers.delete(covers.keys().next().value!)

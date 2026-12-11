@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import { type InitParams, onScriptAction, sendAction, type ResponseParams, type UpdateInfoParams, type RequestParams } from '@/utils/nativeModules/userApi'
 import { log, overwriteUserApi, setUserApiList, setUserApiStatus } from '@/core/userApi'
 import settingState from '@/store/setting/state'
@@ -13,10 +14,12 @@ import { storageDataPrefix } from '@/config/constant'
 import { normalizeSourceInfo, unwrapSourceResult } from './sourceContract'
 import { BUILTIN_SOURCE_NAME, BUILTIN_SOURCE_STORAGE_KEYS, decideBuiltinSourceImport, decidePendingBuiltinSwitch, parseSourceVersion, resolveBuiltinTarget } from './builtinSource'
 import { recordProbeEvents } from '@/core/healthLog'
+import { createSourceRecovery, SOURCE_RECOVERY_INTERVAL_MS, type SourceRecoveryProbe, type SourceRecoverySnapshot } from './sourceRecovery'
 
 
 export default async(setting: LX.AppSetting) => {
   const healthStorage: HealthStorage = { getData, saveData, removeData }
+  let stopRecovery: (() => void) | undefined
   const healthRestoreMap = new Map<string, ReturnType<typeof restoreSourceHealth>>()
   const userApiRequestMap = new Map<string, { resolve: (value: ResponseParams['result']) => void, reject: (error: Error) => void, timeout: number }>()
   const scriptRequestMap = new Map<string, { request: Promise<any>, abort: () => void }>()
@@ -75,6 +78,53 @@ export default async(setting: LX.AppSetting) => {
     global.state_event.on('apiSourceUpdated', handleApiUpdate)
     return requestPromise
   }
+  const startRecovery = (scriptId: string, source: string, apis: Record<string, SourceHealthApi>) => {
+    let disposed = false
+    const isCurrent = () => !disposed && settingState.setting['common.apiSource'] === scriptId && global.lx.apis === apis
+    const recover = createSourceRecovery({
+      isCurrent: () => isCurrent() && AppState.currentState === 'active',
+      getSnapshot: async() => {
+        const res = await sendUserApiRequest({
+          requestKey: `request__${Math.random().toString().substring(2)}`,
+          data: { source, action: 'health', info: {} },
+        })
+        return unwrapSourceResult<SourceRecoverySnapshot>(res.data)
+      },
+      probe: async id => {
+        const res = await sendUserApiRequest({
+          requestKey: `request__${Math.random().toString().substring(2)}`,
+          data: { source, action: 'probeSource', info: { id, apply: true } },
+        })
+        return unwrapSourceResult<SourceRecoveryProbe>(res.data)
+      },
+    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const loop = { checking: false }
+    const tick = async() => {
+      if (loop.checking || !isCurrent() || AppState.currentState !== 'active') return
+      loop.checking = true
+      try {
+        if (await recover() && isCurrent()) await saveSourceHealth(apis, source, healthStorage)
+      } catch (err) {
+        if (isCurrent()) logger.warn('userApi', `自动恢复探测失败: ${String(err)}`)
+      } finally {
+        loop.checking = false
+        if (isCurrent() && AppState.currentState === 'active') {
+          timer = setTimeout(() => { void tick() }, SOURCE_RECOVERY_INTERVAL_MS)
+        }
+      }
+    }
+    const subscription = AppState.addEventListener('change', state => {
+      clearTimeout(timer)
+      if (state === 'active') void tick()
+    })
+    void tick()
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+      subscription.remove()
+    }
+  }
   const handleUserApiResponse = ({ status, result, requestKey, errorMessage }: ResponseParams) => {
     const target = userApiRequestMap.get(requestKey)
     if (!target) return
@@ -87,6 +137,8 @@ export default async(setting: LX.AppSetting) => {
     // console.log(status, message, info)
     setUserApiStatus(status, errorMessage)
     if (!info || info.id !== settingState.setting['common.apiSource']) return
+    stopRecovery?.()
+    stopRecovery = undefined
     if (status) {
       logger.info('userApi', `[debug] 音源初始化成功，info.id = ${info.id}, info.name = ${info.name}`)
       // 诊断包溯源：记录“当前实际加载”的源版本，不能再用内置源版本冒充。
@@ -467,6 +519,14 @@ export default async(setting: LX.AppSetting) => {
         global.lx.fallbackOwners = fallbackOwners
         global.lx.mediaEnvelopes[info.id] = info.mediaEnvelope === 2
         global.state_event.apiSourceUpdated(settingState.setting['common.apiSource'])
+        const recoverySource = restoreIds.find(id => typeof apis[id].getHealth === 'function' && typeof apis[id].probeSource === 'function')
+        if (recoverySource) {
+          void restore.then(() => {
+            if (global.lx.apis === apis && settingState.setting['common.apiSource'] === info.id) {
+              stopRecovery = startRecovery(info.id, recoverySource, apis as Record<string, SourceHealthApi>)
+            }
+          })
+        }
       }
     } else {
       if (errorMessage) {

@@ -9,6 +9,7 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.WritableMap;
 
+import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.KeyFactory;
 import java.security.KeyPair;
@@ -17,6 +18,9 @@ import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.KeySpec;
 import java.security.spec.PKCS8EncodedKeySpec;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 public class CryptoModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
@@ -29,6 +33,27 @@ public class CryptoModule extends ReactContextBaseJavaModule {
   @Override
   public String getName() {
     return "CryptoModule";
+  }
+
+  @ReactMethod
+  public void verifyDeveloperName(String answer, Promise promise) {
+    if (answer.codePointCount(0, answer.length()) != 3) {
+      promise.resolve(false);
+      return;
+    }
+    new Thread(() -> {
+      byte[] salt = Base64.decode("Tdo1tgnKqvEkB1dQIODy9g==", Base64.NO_WRAP);
+      byte[] expected = Base64.decode("ZPJ8yace8aODJ9IWoFQlcjeWqMQ=", Base64.NO_WRAP);
+      PBEKeySpec spec = new PBEKeySpec(answer.toCharArray(), salt, 210000, expected.length * 8);
+      try {
+        byte[] digest = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).getEncoded();
+        promise.resolve(MessageDigest.isEqual(digest, expected));
+      } catch (GeneralSecurityException e) {
+        promise.reject("DEVELOPER_VERIFICATION_FAILED", e);
+      } finally {
+        spec.clearPassword();
+      }
+    }, "DeveloperNameVerification").start();
   }
 
   @ReactMethod

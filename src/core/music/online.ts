@@ -16,12 +16,13 @@ import {
   getPlayQuality,
   handleGetOnlineLyricInfo,
   handleGetOnlineMusicUrl,
-  handleGetOnlinePicUrl,
   getCachedLyricInfo,
 } from './utils'
 import { log } from '@/utils/log'
 import { createHealthTraceId, recordCacheHit, recordPlayResult, setPendingPlayback } from '@/core/healthLog'
 import type { PlaybackAttempt } from './playbackBudget'
+import { getStoredCover, rememberCover } from './coverCache'
+import { getTrackCoverFromSource, searchTrackCover, validateCover } from './coverSearch'
 
 /* export const setMusicUrl = ({ musicInfo, type, url }: {
   musicInfo: LX.Music.MusicInfo
@@ -216,23 +217,36 @@ export const getMusicUrl = async({ musicInfo, quality, isRefresh, allowToggleSou
   })
 }
 
-export const getPicUrl = async({ musicInfo, listId, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
+const pendingCovers = new Map<string, Promise<string>>()
+
+export const getPicUrl = async({ musicInfo, listId, isRefresh, rejected, onToggleSource = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline
   listId?: string | null
   isRefresh: boolean
-  allowToggleSource?: boolean
+  rejected?: string
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
-  if (musicInfo.meta.picUrl && !isRefresh) return musicInfo.meta.picUrl
-  return handleGetOnlinePicUrl({ musicInfo, onToggleSource, isRefresh, allowToggleSource }).then(({ url, musicInfo: targetMusicInfo, isFromCache }) => {
-    // picRequest = null
-    if (listId) {
-      musicInfo.meta.picUrl = url
-      void updateListMusics([{ id: listId, musicInfo }])
-    }
-    // savePic({ musicInfo, url, listId })
-    return url
-  })
+  const cacheKey = `online:${musicInfo.source}:${musicInfo.id}`
+  const requestKey = JSON.stringify([cacheKey, rejected, isRefresh])
+  let task = pendingCovers.get(requestKey)
+  if (!task) {
+    task = (async() => {
+      const saved = isRefresh ? undefined : await getStoredCover(cacheKey)
+      const cached = await validateCover(saved, rejected)
+      if (cached) return cached
+      const primary = await getTrackCoverFromSource(musicInfo, rejected)
+      if (!primary) onToggleSource()
+      const cover = primary || await searchTrackCover(musicInfo, rejected)
+      if (cover) await rememberCover(cacheKey, cover)
+      return cover
+    })().finally(() => { pendingCovers.delete(requestKey) })
+    pendingCovers.set(requestKey, task)
+  }
+  const url = await task
+  if (url && listId && url !== musicInfo.meta.picUrl) {
+    void updateListMusics([{ id: listId, musicInfo: { ...musicInfo, meta: { ...musicInfo.meta, picUrl: url } } }])
+  }
+  return url
 }
 export const getLyricInfo = async({ musicInfo, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
   musicInfo: LX.Music.MusicInfoOnline

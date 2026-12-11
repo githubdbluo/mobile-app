@@ -13,7 +13,7 @@
 
 ## 安装和开发
 
-项目只维护 Android 版本。公开构建如有发布，可在 [Releases](https://github.com/githubdbluo/lx-music-mobile/releases) 查看。通过 USB 调试安装本地构建时，Debug 应用显示为 **洛雪音乐 Debug**。
+项目只维护 Android 版本。公开构建如有发布，可在 [Releases](https://github.com/githubdbluo/lx-music-mobile/releases) 查看。正式版首次打开需要完成启动校验，答案由开发者私下提供。正式版可以与原版及 **洛雪音乐 Debug** 同时安装，应用数据分别保存。
 
 使用项目指定的 Node.js 版本、JDK 17 和 Android SDK。连接已开启 USB 调试的设备后运行：
 

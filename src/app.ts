@@ -5,7 +5,7 @@ import '@/config/globalData'
 import { getFontSize } from '@/utils/data'
 import { exitApp } from './utils/nativeModules/utils'
 import { windowSizeTools } from './utils/windowSizeTools'
-import { listenLaunchEvent } from './navigation/regLaunchedEvent'
+import { listenLaunchEvent, onAppLaunched } from './navigation/regLaunchedEvent'
 import { tipDialog, requestStoragePermission } from './utils/tools'
 import { Platform, PermissionsAndroid, Alert } from 'react-native'
 import { logger } from '@/utils/logger'
@@ -46,6 +46,14 @@ void Promise.all([getFontSize(), windowSizeTools.init()]).then(async([fontSize])
       return
     }
     isInited ||= true
+  }
+  const { ensureLaunchVerification } = await import('@/navigation/components/LaunchVerification')
+  await new Promise<void>(resolve => { onAppLaunched(resolve) })
+  try {
+    await ensureLaunchVerification()
+  } catch {
+    Alert.alert('验证页面加载失败', '请重新打开应用。', [{ text: '退出', onPress: exitApp }], { cancelable: false })
+    return
   }
   const { init: initNavigation, navigations } = await import('@/navigation')
 

@@ -60,10 +60,10 @@ interface LineProps {
   line: Line
   lineNum: number
   activeLine: number
-  end: number
+  nextStart?: number
   onLayout: (lineNum: number, height: number, width: number) => void
 }
-const LrcLine = memo(({ line, lineNum, activeLine, end, onLayout }: LineProps) => {
+const LrcLine = memo(({ line, lineNum, activeLine, nextStart, onLayout }: LineProps) => {
   const lrcFontSize = useSettingValue('playDetail.vertical.style.lrcFontSize')
   const textAlign = useSettingValue('playDetail.style.align')
   const size = lrcFontSize / 10
@@ -92,7 +92,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, end, onLayout }: LineProps) =
   return (
     <View style={styles.line} onLayout={handleLayout}>
       {lineNum === activeLine
-        ? <KaraokeLine text={line.text} size={size} start={line.time} end={end} wrap />
+        ? <KaraokeLine line={line} size={size} nextStart={nextStart} wrap />
         : (
           <AnimatedColorText style={{
             ...styles.lineText,
@@ -318,7 +318,7 @@ export default ({ onToggle }: { onToggle: () => void }) => {
 
   const renderItem: FlatListType['renderItem'] = ({ item, index }) => {
     return (
-      <Pressable onPress={onToggle}><LrcLine line={item} lineNum={index} activeLine={line} end={lyricLines[index + 1]?.time ?? item.time + 3500} onLayout={handleLineLayout} /></Pressable>
+      <Pressable onPress={onToggle}><LrcLine line={item} lineNum={index} activeLine={line} nextStart={lyricLines[index + 1]?.time} onLayout={handleLineLayout} /></Pressable>
     )
   }
   const getkey: FlatListType['keyExtractor'] = (item, index) => `${index}${item.text}`

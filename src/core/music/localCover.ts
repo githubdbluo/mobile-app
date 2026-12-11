@@ -1,18 +1,13 @@
-import { Image } from 'react-native'
-import { getData, saveData } from '@/plugins/storage'
+import { getStoredCover, rememberCover } from './coverCache'
 import { readPic } from '@/utils/localMediaMetadata'
-import { searchTrackCover, validateCover } from './coverSearch'
-import { getOnlineOtherSourcePicByLocal } from './utils'
+import { searchTrackCover, validateLocalCover, withCoverTimeout } from './coverSearch'
 
-const KEY = 'local_track_cover_v1'
-const LIMIT = 600
 const listeners = new Map<string, Set<(url: string) => void>>()
 const pending = new Map<string, Promise<string>>()
-const library = getData<Array<[string, string]>>(KEY).then(entries => new Map(entries ?? [])).catch(() => new Map<string, string>())
-let write = Promise.resolve()
-let saveTimer: ReturnType<typeof setTimeout> | undefined
 
-export const getStoredLocalCover = async(id: string) => (await library).get(id)
+export const getStoredLocalCover = getStoredCover
+
+export const isLocalArtwork = (url?: string | null) => !!url && /^(?:file:|content:|\/)/i.test(url)
 
 const publish = (id: string, url: string) => {
   for (const listener of listeners.get(id) ?? []) listener(url)
@@ -31,24 +26,9 @@ export const observeLocalCover = (id: string, listener: (url: string) => void) =
   }
 }
 
-const remember = async(id: string, url: string) => {
-  if (!/^https?:\/\//i.test(url)) return
-  const covers = await library
-  if (covers.get(id) === url) return
-  covers.delete(id)
-  covers.set(id, url)
-  if (covers.size > LIMIT) covers.delete(covers.keys().next().value!)
-  if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    write = write.then(async() => { await saveData(KEY, [...covers]).catch(() => {}) })
-  }, 180)
-  // React Native's image pipeline maintains a bounded disk cache independently of this index.
-  void Image.prefetch(url).catch(() => false)
-}
-
 export const shareLocalCover = (id: string, url: string) => {
   publish(id, url)
-  void remember(id, url)
+  void rememberCover(id, url)
 }
 
 export const resolveLocalCover = async(track: LX.Music.MusicInfoLocal, rejected?: string, skipFilePic = false) => {
@@ -57,18 +37,20 @@ export const resolveLocalCover = async(track: LX.Music.MusicInfoLocal, rejected?
   let task = pending.get(lookupKey)
   if (!task) {
     task = (async() => {
-      const saved = (await library).get(id)
+      const saved = await getStoredCover(id)
       if (!skipFilePic) {
-        if (saved && saved !== rejected) return saved
-        const embedded = await readPic(id).catch(() => '')
-        if (embedded && embedded !== rejected) return embedded
+        const cached = await validateLocalCover(saved, rejected)
+        if (cached) return cached
+        const fresh = !!rejected && /^(?:file:|content:|\/)/i.test(rejected)
+        const embedded = await withCoverTimeout(readPic(id, fresh), 3500)
+        const cover = await validateLocalCover(embedded, rejected)
+        if (cover) {
+          await rememberCover(id, cover)
+          return cover
+        }
       }
-      const custom = getOnlineOtherSourcePicByLocal(track).then(result => result.url).catch(() => '')
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const alternate = await Promise.race([custom, new Promise<string>(resolve => { timer = setTimeout(() => { resolve('') }, 1600) })])
-      if (timer) clearTimeout(timer)
-      const url = await validateCover(alternate, rejected) || await searchTrackCover(track, rejected)
-      if (url) await remember(id, url)
+      const url = await searchTrackCover(track, rejected)
+      if (url) await rememberCover(id, url)
       return url
     })().then(url => {
       if (url) publish(id, url)

@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import Lyric, { type Lines } from 'lrc-file-parser'
-// import { getStore, subscribe } from '@/store'
-export type Line = Lines[number]
+import { getTimedGlyphs } from '@/utils/lyricTiming'
+
+export type Line = Lines[number] & { glyphTimes?: number[] }
 type PlayHook = (line: number, text: string) => void
-type SetLyricHook = (lines: Lines) => void
+type SetLyricHook = (lines: Line[]) => void
 
 const lrcTools = {
   isInited: false,
   lrc: null as Lyric | null,
   currentLineData: { line: 0, text: '' },
-  currentLines: [] as Lines,
+  currentLines: [] as Line[],
+  timedLines: new Map<number, string>(),
   playHooks: [] as PlayHook[],
   setLyricHooks: [] as SetLyricHook[],
   isPlay: false,
@@ -37,7 +39,14 @@ const lrcTools = {
   },
   onSetLyric(lines: Lines, offset: number, globalOffset: number) {
     const syncOffset = offset + globalOffset
-    this.currentLines = syncOffset ? lines.map(line => ({ ...line, time: line.time - syncOffset })) : lines
+    this.currentLines = lines.map(line => {
+      const timed = this.timedLines.get(line.time)
+      return {
+        ...line,
+        time: line.time - syncOffset,
+        glyphTimes: timed ? getTimedGlyphs(line.text, timed) : undefined,
+      }
+    })
     this.currentLineData.line = 0
     this.currentLineData.text = ''
     for (const hook of this.playHooks) hook(-1, '')
@@ -70,11 +79,12 @@ export const init = async() => {
   lrcTools.init()
 }
 
-export const setLyric = (lyric: string, translation?: string, romalrc?: string) => {
+export const setLyric = (lyric: string, translation?: string, romalrc?: string, timedLyric?: string | null) => {
   lrcTools.isPlay = false
   lrcTools.lyricText = lyric
   lrcTools.translationText = translation
   lrcTools.romaText = romalrc
+  lrcTools.timedLines = new Map(timedLyric ? new Lyric({ lyric: timedLyric }).lines.map(line => [line.time, line.text]) : [])
   lrcTools.setLyric()
 }
 export const setPlaybackRate = (playbackRate: number) => {
@@ -126,9 +136,9 @@ export const useLrcPlay = (autoUpdate = true) => {
 
 // on lyric set hook
 export const useLrcSet = () => {
-  const [lines, setLines] = useState<Lines>(lrcTools.currentLines)
+  const [lines, setLines] = useState(lrcTools.currentLines)
   useEffect(() => {
-    const callback = (lines: Lines) => {
+    const callback = (lines: Line[]) => {
       setLines(lines)
     }
     lrcTools.addSetLyricHook(callback)

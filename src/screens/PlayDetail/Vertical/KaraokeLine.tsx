@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet } from 'react-native'
+import type { Line } from '@/plugins/lyric'
 import Text from '@/components/common/Text'
 import { useIsPlay, useProgress } from '@/store/player/hook'
 import { useSettingValue } from '@/store/setting/hook'
 
 const SYNC_THRESHOLD_MS = 230
 
-export default ({ text, start, end, size = 22, wrap = false }: { text: string, start: number, end: number, size?: number, wrap?: boolean }) => {
+export default ({ line, nextStart, size = 22, wrap = false }: { line: Line, nextStart?: number, size?: number, wrap?: boolean }) => {
   const { nowPlayTime } = useProgress()
   const playing = useIsPlay()
   const rate = useSettingValue('player.playbackRate')
+  const { text, time: start, glyphTimes } = line
   const glyphs = useMemo(() => Array.from(text), [text])
-  const window = Math.max(1, end - start)
-  // Finish slightly before the line-change callback to allow for timer and paint latency.
-  const duration = Math.max(1, window - Math.min(450, window * 0.22))
+  const boundaries = useMemo(() => {
+    if (glyphTimes) {
+      const limit = nextStart == null ? Infinity : Math.max(1, nextStart - start - 16)
+      return glyphTimes.map(time => Math.min(time, limit))
+    }
+    const window = nextStart == null ? 3500 : Math.max(1, nextStart - start)
+    const duration = Math.max(1, window - Math.min(500, window * 0.22))
+    return glyphs.map((_, index) => (index + 1) * duration / glyphs.length)
+  }, [glyphs, glyphTimes, nextStart, start])
   const [lit, setLit] = useState(0)
   const clock = useRef({ position: nowPlayTime * 1000, at: performance.now(), playing, rate })
 
@@ -34,15 +42,16 @@ export default ({ text, start, end, size = 22, wrap = false }: { text: string, s
       const anchor = clock.current
       const position = anchor.position + (anchor.playing ? (performance.now() - anchor.at) * anchor.rate : 0)
       const elapsed = position - start
-      const count = Math.min(glyphs.length, Math.max(0, Math.floor(elapsed * glyphs.length / duration)))
+      const next = boundaries.findIndex(time => time > elapsed)
+      const count = next === -1 ? boundaries.length : next
       setLit(count)
       if (!playing || count === glyphs.length) return
-      const nextBoundary = (count + 1) * duration / glyphs.length
+      const nextBoundary = boundaries[count]
       timer = setTimeout(step, Math.max(16, Math.ceil((nextBoundary - elapsed) / rate)))
     }
     step()
     return () => { clearTimeout(timer) }
-  }, [duration, glyphs, nowPlayTime, playing, rate, start])
+  }, [boundaries, glyphs, nowPlayTime, playing, rate, start])
 
   return (
     <Text size={size} color="#FFFFFF" style={styles.text} numberOfLines={wrap ? undefined : 1}>

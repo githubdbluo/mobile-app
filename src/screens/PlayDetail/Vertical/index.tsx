@@ -48,13 +48,14 @@ const LyricPreview = ({ onPress }: { onPress: () => void }) => {
           <Animated.View style={{ transform: [{ translateY: moving ? motion.interpolate({ inputRange: [0, 1], outputRange: [0, -rowHeight] }) : 0 }] }}>
             {(moving ? [...LYRIC_ROWS, 3] : LYRIC_ROWS).map(offset => {
               const index = first + offset
-              const text = lines[index]?.text ?? ' '
+              const row = lines[index]
+              const text = row?.text ?? ' '
               const current = index === active
               return (
                 <View key={index + ':' + text} style={{ height: rowHeight }}>
                   <Animated.View style={[styles.lineLayer, { opacity: current && moving ? motion.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) : 1 }]}>
-                    {current
-                      ? <KaraokeLine text={text} start={lines[index]?.time ?? 0} end={lines[index + 1]?.time ?? (lines[index]?.time ?? 0) + 3500} />
+                    {current && row
+                      ? <KaraokeLine line={row} nextStart={lines[index + 1]?.time} />
                       : <Text numberOfLines={1} size={14} style={styles.previewLine} color="#D2DBDA">{text}</Text>}
                   </Animated.View>
                 </View>

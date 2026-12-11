@@ -6,7 +6,7 @@ export const exitApp = UtilsModule.exitApp
 
 export const getSupportedAbis = UtilsModule.getSupportedAbis
 
-export const installApk = (filePath: string, fileProviderAuthority: string) => UtilsModule.installApk(filePath, fileProviderAuthority)
+export const installApk = (filePath: string) => UtilsModule.installApk(filePath)
 
 
 export const screenkeepAwake = () => {

@@ -6,6 +6,7 @@ import { View, type ViewProps, StyleSheet, Image as FastImage } from 'react-nati
 // import FastImage, { type FastImageProps } from 'react-native-fast-image'
 import Text from './Text'
 import { useLayout } from '@/utils/hooks'
+import { artworkHeaders as defaultHeaders } from '@/utils/artworkHeaders'
 // export type { OnLoadEvent } from 'react-native-fast-image'
 
 export interface ImageProps extends ViewProps {
@@ -17,9 +18,7 @@ export interface ImageProps extends ViewProps {
 }
 
 
-export const defaultHeaders = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Safari/537.36',
-}
+export { defaultHeaders }
 
 const EmptyPic = memo(({ style, nativeID }: { style: ImageProps['style'], nativeID: ImageProps['nativeID'] }) => {
   const theme = useTheme()

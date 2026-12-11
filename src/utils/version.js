@@ -2,7 +2,6 @@ import { httpFetch } from '@/utils/request'
 import { homepage } from '../../package.json'
 import { downloadFile, downloadDirectoryPath, readDir, hash, stat, stopDownload, temporaryDirectoryPath, unlink } from '@/utils/fs'
 import { getSupportedAbis, installApk } from '@/utils/nativeModules/utils'
-import { APP_PROVIDER_NAME } from '@/config/constant'
 
 const abis = [
   'arm64-v8a',
@@ -116,5 +115,5 @@ export const downloadNewVersion = async(version, onDownload = noop) => {
 
 export const updateApp = async() => {
   if (!apkSavePath) throw new Error('apk Save Path is null')
-  await installApk(apkSavePath, APP_PROVIDER_NAME)
+  await installApk(apkSavePath)
 }

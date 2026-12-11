@@ -15,7 +15,7 @@ export default {
   allPage: 1,
   // cancelFn: null,
   musicSearch(str, page, limit) {
-    const musicSearchRequestObj = httpFetch(`http://search.kuwo.cn/r.s?client=kt&all=${encodeURIComponent(str)}&pn=${page - 1}&rn=${limit}&uid=794762570&ver=kwplayer_ar_9.2.2.1&vipver=1&show_copyright_off=1&newver=1&ft=music&cluster=0&strategy=2012&encoding=utf8&rformat=json&vermerge=1&mobi=1&issubtitle=1`)
+    const musicSearchRequestObj = httpFetch(`https://search.kuwo.cn/r.s?client=kt&all=${encodeURIComponent(str)}&pn=${page - 1}&rn=${limit}&uid=794762570&ver=kwplayer_ar_9.2.2.1&vipver=1&show_copyright_off=1&newver=1&ft=music&cluster=0&strategy=2012&encoding=utf8&rformat=json&vermerge=1&mobi=1&issubtitle=1`)
     return musicSearchRequestObj.promise
   },
   // getImg(songId) {
@@ -34,17 +34,15 @@ export default {
       // 没有可用 id 的条目直接跳过，保留其余结果。
       if (typeof info.MUSICRID !== 'string') continue
       const songId = info.MUSICRID.replace('MUSIC_', '')
+      const albumArtwork = typeof info.web_albumpic_short === 'string' && /^\d+\/[\w/-]+\.(?:jpe?g|png|webp)$/i.test(info.web_albumpic_short)
+        ? `https://img4.kuwo.cn/star/albumcover/${info.web_albumpic_short}`
+        : null
       // const format = (info.FORMATS || info.formats).split('|')
-
-      if (!info.N_MINFO) {
-        console.log('N_MINFO is undefined')
-        return null
-      }
 
       const types = []
       const _types = {}
 
-      let infoArr = info.N_MINFO.split(';')
+      let infoArr = typeof info.N_MINFO === 'string' ? info.N_MINFO.split(';') : []
       for (let info of infoArr) {
         info = info.match(this.regExps.mInfo)
         if (info) {
@@ -92,7 +90,7 @@ export default {
         interval: Number.isNaN(interval) ? 0 : formatPlayTime(interval),
         albumName: info.ALBUM ? decodeName(info.ALBUM) : '',
         lrc: null,
-        img: null,
+        img: albumArtwork,
         otherSource: null,
         types,
         _types,

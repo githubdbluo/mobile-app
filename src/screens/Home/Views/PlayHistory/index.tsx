@@ -1,7 +1,9 @@
 import PositionedList from '@/components/common/PositionedList'
 import { useEffect, useMemo, useState } from 'react'
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Button from '@/components/common/Button'
+import { useTrackLabel } from '@/components/common/useTrackLabel'
+import TrackArtwork from '@/components/common/TrackArtwork'
 import { Icon } from '@/components/common/Icon'
 import { useHomeQuery } from '../../HeaderSearch'
 import Text from '@/components/common/Text'
@@ -14,6 +16,19 @@ import { useTheme } from '@/store/theme/hook'
 import { dateFormat } from '@/utils'
 
 const dayOf = (playedAt: number) => dateFormat(playedAt, 'Y-M-D')
+
+const HistoryTrackText = ({ music, date }: { music: LX.Music.MusicInfo, date?: string }) => {
+  const theme = useTheme()
+  const label = useTrackLabel(music)
+  return (
+    <View style={styles.name}>
+      <Text numberOfLines={1}>{label.name}</Text>
+      <Text numberOfLines={1} size={11} color={theme['c-font-label']}>
+        {[label.singer, date].filter(Boolean).join(' · ')}
+      </Text>
+    </View>
+  )
+}
 
 export default () => {
   const t = useI18n()
@@ -58,17 +73,8 @@ export default () => {
         ListEmptyComponent={<Text style={styles.empty}>{t('history_empty')}</Text>}
         renderItem={({ item: { music, playedAt }, index }) => (
           <Button style={styles.track} onPress={() => { void play(index) }}>
-            {music.meta.picUrl
-              ? <Image source={{ uri: music.meta.picUrl }} style={styles.artwork} />
-              : <View style={[styles.artwork, styles.placeholder, { backgroundColor: theme['c-primary-light-200-alpha-700'] }]}>
-                  <Icon name="album" size={18} color={theme['c-primary-font']} />
-                </View>}
-            <View style={styles.name}>
-              <Text numberOfLines={1}>{music.name}</Text>
-              <Text numberOfLines={1} size={11} color={theme['c-font-label']}>
-                {music.singer}{query.trim() ? ' · ' + dayOf(playedAt) : ''}
-              </Text>
-            </View>
+            <TrackArtwork track={music} size={40} />
+            <HistoryTrackText music={music} date={query.trim() ? dayOf(playedAt) : undefined} />
             <Text size={11} color={theme['c-font-label']}>{music.interval}</Text>
           </Button>
         )}
@@ -83,8 +89,6 @@ const styles = StyleSheet.create({
   arrow: { padding: 12 },
   day: { flex: 1, textAlign: 'center' },
   empty: { padding: 16, textAlign: 'center' },
-  artwork: { width: 40, height: 40, borderRadius: 5 },
-  placeholder: { alignItems: 'center', justifyContent: 'center' },
   track: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
   name: { flex: 1 },
 })

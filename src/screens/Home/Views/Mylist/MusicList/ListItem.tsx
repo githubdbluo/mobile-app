@@ -1,4 +1,4 @@
-import { getLocalTrackLabel } from '@/utils/localTrackLabel'
+import { useTrackLabel } from '@/components/common/useTrackLabel'
 import TrackArtwork from '@/components/common/TrackArtwork'
 import { memo, useRef } from 'react'
 import { View, TouchableOpacity } from 'react-native'
@@ -43,7 +43,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
   }
   const active = activeIndex == index
 
-  const label = item.source === 'local' ? getLocalTrackLabel(item.name, item.singer) : item
+  const label = useTrackLabel(item)
   const singer = `${label.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
 
   return (

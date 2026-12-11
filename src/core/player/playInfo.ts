@@ -4,6 +4,8 @@ import playerState from '@/store/player/state'
 import { getListMusicSync } from '@/utils/listManage'
 import downloadState from '@/store/download/state'
 import { setProgress } from '@/core/player/progress'
+import { isLocalArtwork } from '@/core/music/localCover'
+import { resolveLocalTrackLabel } from '@/core/music/localTrackLabels'
 import { LIST_IDS } from '@/config/constant'
 
 
@@ -101,7 +103,7 @@ const setPlayerMusicInfo = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
       rawlrc: null,
     } : {
       id: musicInfo.id,
-      pic: musicInfo.meta.picUrl,
+      pic: musicInfo.source === 'local' && !isLocalArtwork(musicInfo.meta.picUrl) ? null : musicInfo.meta.picUrl,
       name: musicInfo.name,
       singer: musicInfo.singer,
       album: musicInfo.meta.albumName ?? '',
@@ -111,6 +113,11 @@ const setPlayerMusicInfo = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
       lxlrc: null,
       rawlrc: null,
     })
+    if (!('progress' in musicInfo) && musicInfo.source === 'local') {
+      void resolveLocalTrackLabel(musicInfo).then(label => {
+        if (playerState.playMusicInfo.musicInfo === musicInfo) setMusicInfo(label)
+      })
+    }
   } else resetPlayerMusicInfo()
 }
 

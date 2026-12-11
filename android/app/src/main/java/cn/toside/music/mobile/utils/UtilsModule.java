@@ -161,7 +161,8 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void installApk(String filePath, String fileProviderAuthority, Promise promise) {
+  public void installApk(String filePath, Promise promise) {
+    String fileProviderAuthority = reactContext.getPackageName() + ".provider";
     // https://github.com/mikehardy/react-native-update-apk/blob/master/android/src/main/java/net/mikehardy/rnupdateapk/RNUpdateAPK.java
     File file = new File(filePath);
     if (!file.exists()) {

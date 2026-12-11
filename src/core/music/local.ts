@@ -1,12 +1,11 @@
 
-import { resolveLocalCover, shareLocalCover } from './localCover'
+import { isLocalArtwork, resolveLocalCover, shareLocalCover } from './localCover'
 import { Buffer } from 'buffer'
-import { saveLyric, saveMusicUrl } from '@/utils/data'
+import { saveMusicUrl } from '@/utils/data'
 import { updateListMusics } from '@/core/list'
 import {
   buildLyricInfo,
-  getCachedLyricInfo,
-  getOnlineOtherSourceLyricByLocal,
+  existTimeExp,
   getOnlineOtherSourceLyricInfo,
   getOnlineOtherSourceMusicUrl,
   getOnlineOtherSourceMusicUrlByLocal,
@@ -14,7 +13,9 @@ import {
 } from './utils'
 import { getLocalFilePath } from '@/utils/music'
 import { readLyric } from '@/utils/localMediaMetadata'
-import { stat } from '@/utils/fs'
+import { existsFile, stat } from '@/utils/fs'
+import { getData, saveData } from '@/plugins/storage'
+import { findLocalLyricCandidates, withCoverTimeout } from './coverSearch'
 
 const getOtherSourceByLocal = async<T>(musicInfo: LX.Music.MusicInfoLocal, handler: (infos: LX.Music.MusicInfoOnline[]) => Promise<T>) => {
   let result: LX.Music.MusicInfoOnline[] = []
@@ -110,12 +111,15 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onTo
   skipFilePic?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
-  if (!isRefresh && !skipFilePic && musicInfo.meta.picUrl) {
-    shareLocalCover(musicInfo.meta.filePath, musicInfo.meta.picUrl)
-    return musicInfo.meta.picUrl
+  const original = musicInfo.meta.picUrl
+  const exists = !!original && isLocalArtwork(original) && await existsFile(original).catch(() => false)
+  if (!isRefresh && !skipFilePic && original && exists) {
+    shareLocalCover(musicInfo.meta.filePath, original)
+    return original
   }
   onToggleSource()
-  const url = await resolveLocalCover(musicInfo, isRefresh ? musicInfo.meta.picUrl ?? undefined : undefined, skipFilePic)
+  const rejected = isRefresh || !exists ? original ?? undefined : undefined
+  const url = await resolveLocalCover(musicInfo, rejected, skipFilePic)
   if (url && listId) {
     musicInfo.meta.picUrl = url
     void updateListMusics([{ id: listId, musicInfo }])
@@ -174,46 +178,45 @@ export const parseLyric = (lrc: string): LX.Music.LyricInfo => {
 const getMusicFileLyric = async(filePath: string) => {
   const lyric = await readLyric(filePath).catch(() => null)
   if (!lyric) return null
-  return parseLyric(lyric)
+  const parsed = parseLyric(lyric)
+  if (existTimeExp.test(parsed.lyric)) return parsed
+  if (parsed.lxlyric) {
+    return { ...parsed, lyric: parsed.lxlyric.replace(/<[-\d]+,\d+>/g, '') }
+  }
+  return null
 }
+
 export const getLyricInfo = async({ musicInfo, isRefresh, skipFileLyric, onToggleSource = () => {} }: {
   musicInfo: LX.Music.MusicInfoLocal
   skipFileLyric?: boolean
   isRefresh: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<LX.Player.LyricInfo> => {
+  const cacheKey = 'local_verified_lyric_v1:' + musicInfo.id
   if (!isRefresh && !skipFileLyric) {
-    // const lyricInfo = await getCachedLyricInfo(musicInfo)
-    // if (lyricInfo?.rawlrcInfo.lyric && lyricInfo.lyric != lyricInfo.rawlrcInfo.lyric) {
-    //   // 存在已编辑歌词
-    //   return buildLyricInfo(lyricInfo)
-    // }
+    const local = await getMusicFileLyric(musicInfo.meta.filePath)
+    if (local) return buildLyricInfo(local)
 
-    // 尝试读取文件内歌词
-    const rawlrcInfo = await getMusicFileLyric(musicInfo.meta.filePath)
-    if (rawlrcInfo) return buildLyricInfo(rawlrcInfo)
-
-    const lyricInfo = await getCachedLyricInfo(musicInfo)
-    if (lyricInfo?.lyric) return buildLyricInfo(lyricInfo)
+    const saved = await getData<LX.Music.LyricInfo>(cacheKey)
+    if (saved && existTimeExp.test(saved.lyric)) return buildLyricInfo(saved)
   }
 
-  try {
-    // eslint-disable-next-line @typescript-eslint/promise-function-async
-    return await getOnlineOtherSourceLyricByLocal(musicInfo, isRefresh).then(({ lyricInfo, isFromCache }) => {
-      if (!isFromCache) void saveLyric(musicInfo, lyricInfo)
-      return buildLyricInfo(lyricInfo)
-    })
-  } catch {}
-
-  onToggleSource()
-  return getOtherSourceByLocal(musicInfo, async(otherSource) => {
-    return getOnlineOtherSourceLyricInfo({ musicInfos: [...otherSource], onToggleSource, isRefresh }).then(async({ lyricInfo, musicInfo: targetMusicInfo, isFromCache }) => {
-      void saveLyric(musicInfo, lyricInfo)
-
-      if (isFromCache) return buildLyricInfo(lyricInfo)
-      void saveLyric(targetMusicInfo, lyricInfo)
-
-      return buildLyricInfo(lyricInfo)
-    })
-  })
+  const candidates = await findLocalLyricCandidates(musicInfo)
+  if (!candidates.length) return buildLyricInfo({ lyric: '' })
+  const response = await withCoverTimeout(getOnlineOtherSourceLyricInfo({
+    musicInfos: candidates.map(candidate => candidate.item),
+    isRefresh,
+    onToggleSource,
+  }), 12_000)
+  if (!response) return buildLyricInfo({ lyric: '' })
+  const exactVersion = candidates.some(candidate => candidate.item.id === response.musicInfo.id &&
+    candidate.item.source === response.musicInfo.source && candidate.sameVersion)
+  const lyricInfo = {
+    lyric: response.lyricInfo.lyric,
+    tlyric: response.lyricInfo.tlyric,
+    rlyric: response.lyricInfo.rlyric,
+    lxlyric: exactVersion ? response.lyricInfo.lxlyric : '',
+  }
+  void saveData(cacheKey, lyricInfo).catch(() => {})
+  return buildLyricInfo(lyricInfo)
 }
